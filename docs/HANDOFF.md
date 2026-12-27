@@ -51,3 +51,11 @@
 - `id`: Hitung gaji bersih bulanan di Swedia dengan Kommunalskatt, pajak negara 20% di atas Skiktgräns, Grundavdrag, dan Jobbskatteavdrag.
 - `vi`: Tính lương thực lĩnh hàng tháng tại Thụy Điển gồm Kommunalskatt, thuế nhà nước 20% vượt Skiktgräns, Grundavdrag và Jobbskatteavdrag.
 - `th`: คำนวณเงินเดือนสุทธิรายเดือนในสวีเดน รวมภาษีท้องถิ่น ภาษีรัฐ 20% ส่วนเกิน Skiktgräns ค่าลดหย่อน Grundavdrag และ Jobbskatteavdrag
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T15:27:36.070Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/se-lone-netto（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/se-lone-netto/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs se-lone-netto --sync --queue` 投遞至 `webApps` 待合批收錄。

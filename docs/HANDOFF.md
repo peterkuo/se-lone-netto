@@ -2,40 +2,52 @@
 
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **查核日期**：2026-12-27（第三期全自動批次產線首發 `v001 · Beta`）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定** · ISO 3166-1 alpha-2：`data-region="SE"`（Sweden）。
+- **語系與頂列（R127 / Beta 豁免）**：採瑞典文（`sv`）＋英文（`en`）雙語 UI，首選不支援一律回退 `en`；`#language` 收進「？」頂端，手機 `390×844` `<header>` 單行 44px；`tools/directory-names.json` 已填齊全部 18 語系在地名稱。轉正式版前須依 `PERSONA-QA.md` 實測並補齊全 18 語 UI。
+- **目標裝置**：全裝置（桌機 `1280×800` 雙欄一屏 `shRatio=1.00`、手機 `390×844` 兩分頁＋吸頂實領條 `shRatio=1.00/1.35`、`@media print` A4 直出）。不適用 Siri 捷徑與硬體感測器。
+- **R053 分享歸類**：個人敏感薪資試算工具，`#share` 收進「？」說明彈窗頂端，不帶任何薪資參數，守住主頁極簡與隱私。
+- **R130 法規防護**：`calc.js` 匯出 `LAW_META`（`region: 'SE'`, `taxYear: '2025-2026'`, `effectiveFrom: '2025-01-01'`, `reviewDue: '2027-01-01'`, `authority: 'Skatteverket (Swedish Tax Agency)'`, `officialUrl: 'https://www.skatteverket.se/'`），跨過 `reviewDue` 自動於畫面頂端顯示低調黃條 `#lawNoticeBanner`（維持開放試算）；結果區與「？」內皆備齊免責三要素。
 
-## 預覽編號
+## 預覽編號與評審團 2.1 分數
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **版本標記**：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`，頁首純文字 `v001 · Beta by TaiOne`）。
+- **評審團 2.1 最終分數**：**94 / 100（0 P0 / 0 P1 / 0 P2）** — R105 / R110 / R099 / R053 / R127 / R130 / R170 / R203 全數 Pass。
+  - *第 1 輪（87/100）→ 第 2 輪（94/100）*：修正 `begravningBps10` 上限由 `150` 擴為 `1500`（`0.292%` 精確計算無截斷）、`details.card > summary` 補旋轉指標與 44px 熱區、依稅年動態同步 `#municipality` 下拉稅率、`.toast-undo` 放大至 44px。
 
 ## 歷史版本
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- 首發 `v001 · Beta`，`history/index.json` 為 `[]`，`tools/blocked-versions.json` 為 `[]`。
 
-## 正式站瀏覽統計
+## 正式站瀏覽統計與發布狀態
 
-- 使用 taione 的 GoatCounter，限定正式站 /se-lone-netto/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- 使用 `taione` 的 GoatCounter（限定 `/se-lone-netto/` 與 `/se-lone-netto/index.html`）。
+- **GH 單線解耦狀態**：已完成乾淨本機 `git commit` 與登記 Local `catalog.mjs`，**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**（依 R162 / R181，本對話未執行 `gh repo create` 或 `git push`）。
 
-## 共用測試清單
+## 已測項目與結果
 
-依 webapp-kit 的 publishing.md 把 se-lone-netto 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+- `node --test tools/verify.mjs`：20/20 PASS（含 `sv`/`en` 回退、`LAW_META` 與 `reviewDue`、整數 öre 零尾差守恆、Skiktgräns 20% 門檻、反推目標實領、18 語 `directory-names.json`、離線單檔、`sw.js`、GoatCounter、無孤兒控件）。
+- `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs . --strict`：PASS（0 error, 0 warn）。
+- `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs .`：PASS（8/8 gates）。
+- 無頭 Edge CDP 實測：`1280×800` `shRatio=1.00`、`390×844` Tab 1 `shRatio=1.00` / Tab 2 `shRatio=1.35`、`<header>` 44px、全視口 `overflowX=false`。
 
-## GitHub 公開目錄與頂端驗收
+## 18 語系一句話自然簡介草稿（R040）
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- `en`: Calculate your Swedish monthly net salary with Kommunalskatt, 20% Statlig inkomstskatt above Skiktgräns, Grundavdrag, and Jobbskatteavdrag.
+- `zh-TW`: 試算瑞典受僱受薪族每月稅後實領，涵蓋地方市政稅、高薪 20% 國稅門檻（Skiktgräns）、基本扣除與工作稅額抵減。
+- `zh-CN`: 试算瑞典受雇薪资每月税后实领，涵盖市政税、高薪 20% 国税门槛（Skiktgräns）、基本扣除与工作税额抵减。
+- `ja`: スウェーデンの地方税・国税20%（Skiktgräns超過分）・基礎控除・勤労税額控除を反映した手取り給与を即時試算。
+- `ko`: 스웨덴 지방세, 고소득 20% 국세(Skiktgräns), 기본공제, 근로세액공제를 반영한 월 실수령액 계산기.
+- `es`: Calcula tu salario neto mensual en Suecia con Kommunalskatt, impuesto estatal del 20% sobre Skiktgräns, Grundavdrag y Jobbskatteavdrag.
+- `pt`: Calcule seu salário líquido mensal na Suécia com Kommunalskatt, imposto estadual de 20% acima do Skiktgräns, Grundavdrag e Jobbskatteavdrag.
+- `fr`: Calculez votre salaire net mensuel en Suède avec Kommunalskatt, impôt d'État de 20 % au-delà du Skiktgräns, Grundavdrag et Jobbskatteavdrag.
+- `de`: Berechne dein schwedisches Nettogehalt mit Kommunalskatt, 20 % staatlicher Einkommensteuer über Skiktgräns, Grundavdrag und Jobbskatteavdrag.
+- `it`: Calcola lo stipendio netto mensile in Svezia con Kommunalskatt, imposta statale del 20% oltre Skiktgräns, Grundavdrag e Jobbskatteavdrag.
+- `ru`: Расчёт чистой зарплаты в Швеции с учётом Kommunalskatt, госналога 20% свыше Skiktgräns, Grundavdrag и Jobbskatteavdrag.
+- `tr`: İsveç net maaşınızı Kommunalskatt, Skiktgräns üzeri %20 devlet vergisi, Grundavdrag ve Jobbskatteavdrag ile hesaplayın.
+- `ar`: احسب صافي راتبك الشهري في السويد مع ضريبة البلدية وضريبة الدولة 20% فوق Skiktgräns وخصومات Grundavdrag وJobbskatteavdrag.
+- `hi`: स्वीडन में नगर कर, Skiktgräns से ऊपर 20% राज्य कर, Grundavdrag और Jobbskatteavdrag के साथ मासिक शुद्ध वेतन की गणना करें।
+- `bn`: সুইডেনে পৌর কর, Skiktgräns-এর উপরে ২০% রাষ্ট্রীয় কর, Grundavdrag ও Jobbskatteavdrag সহ মাসিক নিট বেতন হিসাব করুন।
+- `id`: Hitung gaji bersih bulanan di Swedia dengan Kommunalskatt, pajak negara 20% di atas Skiktgräns, Grundavdrag, dan Jobbskatteavdrag.
+- `vi`: Tính lương thực lĩnh hàng tháng tại Thụy Điển gồm Kommunalskatt, thuế nhà nước 20% vượt Skiktgräns, Grundavdrag và Jobbskatteavdrag.
+- `th`: คำนวณเงินเดือนสุทธิรายเดือนในสวีเดน รวมภาษีท้องถิ่น ภาษีรัฐ 20% ส่วนเกิน Skiktgräns ค่าลดหย่อน Grundavdrag และ Jobbskatteavdrag

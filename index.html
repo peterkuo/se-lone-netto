@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="SE">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="se-lone-netto — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#1e466e">
+  <meta name="description" content="Calculate Swedish monthly net salary, Kommunalskatt, Statlig inkomstskatt (20% above Skiktgräns), Grundavdrag, and Jobbskatteavdrag. 100% local and offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="se-lone-netto">
-  <meta property="og:description" content="se-lone-netto — a simple offline counter for phones, tablets and desktops.">
-  <title>se-lone-netto</title>
+  <meta property="og:title" content="SE Net Salary &amp; Tax Calc (Sweden)">
+  <meta property="og:description" content="Swedish monthly net salary &amp; tax calculator: Kommunalskatt, 20% Statlig inkomstskatt above Skiktgräns, Grundavdrag &amp; Jobbskatteavdrag. 100% local.">
+  <title>SE Net Salary &amp; Tax Calc</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,304 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">se-lone-netto</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="app-header">
+      <div class="brand">
+        <strong data-text="appTitle">SE Net Salary</strong>
+        <span class="region-pill" dir="ltr">SE</span>
+        <small class="meta-ver" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; settings" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawNoticeBanner" class="law-banner" role="status" hidden></div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Salary &amp; Tax</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">Payslip &amp; Print</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active" aria-labelledby="tabCalc">
+        <button id="mobileNetJump" type="button" class="mobile-net-bar">
+          <div class="mobile-net-main">
+            <span class="mobile-net-label" data-text="netMonthlyLabel">Estimated monthly net pay</span>
+            <strong id="mobileNetOut" class="tabular" dir="ltr">0 kr</strong>
+          </div>
+          <span id="mobileNetSub" class="mobile-net-sub tabular" dir="ltr">22.0 %</span>
+        </button>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h1 class="card-title" data-text="inputTitle">Salary &amp; Municipality</h1>
+              <p class="region-note" data-text="regionTag">Sweden only · Skatteverket</p>
+            </div>
+            <div class="seg-group year-switch" role="group" aria-label="Income year">
+              <button id="year2026" type="button" class="seg-btn is-selected" dir="ltr">2026</button>
+              <button id="year2025" type="button" class="seg-btn" dir="ltr">2025</button>
+            </div>
+          </div>
+
+          <div class="seg-group mode-switch" role="group" aria-labelledby="modeLabel">
+            <span id="modeLabel" class="sr-only" data-text="modeLabel">Input mode</span>
+            <button id="modeMonthlyGross" type="button" class="seg-btn is-selected" data-text="modeMonthlyGross">Monthly gross</button>
+            <button id="modeAnnualGross" type="button" class="seg-btn" data-text="modeAnnualGross">Annual gross</button>
+            <button id="modeTargetNet" type="button" class="seg-btn" data-text="modeTargetNet">Target net / mo</button>
+          </div>
+
+          <div class="field">
+            <label id="salaryLabel" for="salaryInput" data-text="salaryLabelMonthly">Gross monthly salary (SEK)</label>
+            <div class="input-suffix">
+              <input id="salaryInput" type="text" inputmode="decimal" size="1" autocomplete="off" value="45000" dir="ltr">
+              <span class="unit-tag" dir="ltr">kr</span>
+            </div>
+          </div>
+
+          <div class="preset-row" role="group" aria-labelledby="presetsHeading">
+            <span id="presetsHeading" class="sr-only" data-text="presetsLabel">Quick salary presets</span>
+            <button id="preset35k" type="button" class="preset-btn tabular" dir="ltr">35 000</button>
+            <button id="preset45k" type="button" class="preset-btn tabular is-selected" dir="ltr">45 000</button>
+            <button id="preset55k" type="button" class="preset-btn tabular" dir="ltr">55 000</button>
+            <button id="preset70k" type="button" class="preset-btn tabular" dir="ltr">70 000</button>
+          </div>
+
+          <div class="muni-grid">
+            <div class="field">
+              <label for="municipality" data-text="municipalityLabel">Municipality (Kommunalskatt)</label>
+              <select id="municipality"></select>
+            </div>
+            <div class="field">
+              <label for="municipalRate" data-text="rateLabel">Kommunal + region rate (%)</label>
+              <div class="input-suffix">
+                <input id="municipalRate" type="text" inputmode="decimal" size="1" autocomplete="off" value="32.38" dir="ltr">
+                <span class="unit-tag" dir="ltr">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="sampleHighBtn" type="button" class="btn-secondary" data-text="sampleHighBtn">High-earner sample (68k)</button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+          </div>
+        </div>
+
+        <details id="exceptionsDetails" class="card">
+          <summary data-text="exceptionsSummary">Church fee, Löneväxling, Benefits &amp; Employer cost</summary>
+          <div class="exceptions-grid">
+            <label class="check-row" for="churchToggle">
+              <input id="churchToggle" type="checkbox">
+              <span data-text="churchToggle">Member of Svenska kyrkan (church fee)</span>
+            </label>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="churchRate" data-text="churchRateLabel">Church fee rate (%)</label>
+                <div class="input-suffix">
+                  <input id="churchRate" type="text" inputmode="decimal" size="1" autocomplete="off" value="1.03" dir="ltr">
+                  <span class="unit-tag" dir="ltr">%</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="begravningRate" data-text="begravningLabel">Burial fee / Begravningsavgift (%)</label>
+                <div class="input-suffix">
+                  <input id="begravningRate" type="text" inputmode="decimal" size="1" autocomplete="off" value="0.292" dir="ltr">
+                  <span class="unit-tag" dir="ltr">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="lonevaxlingInput" data-text="lonevaxlingLabel">Salary exchange / Löneväxling (SEK/mo)</label>
+                <div class="input-suffix">
+                  <input id="lonevaxlingInput" type="text" inputmode="decimal" size="1" autocomplete="off" value="0" dir="ltr">
+                  <span class="unit-tag" dir="ltr">kr</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="formanInput" data-text="formanLabel">Taxable benefit / Förmånsvärde (SEK/mo)</label>
+                <div class="input-suffix">
+                  <input id="formanInput" type="text" inputmode="decimal" size="1" autocomplete="off" value="0" dir="ltr">
+                  <span class="unit-tag" dir="ltr">kr</span>
+                </div>
+              </div>
+            </div>
+
+            <label class="check-row" for="employerToggle">
+              <input id="employerToggle" type="checkbox">
+              <span data-text="employerToggle">Show employer cost (Arbetsgivaravgifter 31.42%)</span>
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <section id="panelBreakdown" class="panel right-col" aria-labelledby="tabBreakdown">
+        <div class="card hero-card">
+          <div class="hero-top">
+            <div>
+              <span class="hero-label" data-text="netMonthlyLabel">Estimated monthly net pay</span>
+              <output id="netMonthly" class="hero-value tabular" dir="ltr">0 kr</output>
+            </div>
+            <div class="hero-kpis tabular">
+              <div class="kpi">
+                <span data-text="grossMonthlyLabel">Monthly gross</span>
+                <strong id="grossMonthlyOut" dir="ltr">0 kr</strong>
+              </div>
+              <div class="kpi">
+                <span data-text="netAnnualLabel">Annual net</span>
+                <strong id="netAnnualOut" dir="ltr">0 kr</strong>
+              </div>
+              <div class="kpi">
+                <span data-text="effectiveTaxLabel">Effective tax</span>
+                <strong id="effectiveTaxOut" dir="ltr">0.0 %</strong>
+              </div>
+              <div class="kpi">
+                <span data-text="marginalTaxLabel">Marginal rate</span>
+                <strong id="marginalTaxOut" dir="ltr">0.0 %</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="split-bar" aria-hidden="true">
+            <div id="barNet" class="seg-net"></div>
+            <div id="barMuni" class="seg-muni"></div>
+            <div id="barState" class="seg-state"></div>
+            <div id="barFees" class="seg-fees"></div>
+          </div>
+          <div class="legend tabular">
+            <span><i class="dot dot-net"></i><span data-text="barNet">Net pay</span> <strong id="pctNetOut" dir="ltr">0%</strong></span>
+            <span><i class="dot dot-muni"></i><span data-text="barMuni">Municipal</span> <strong id="pctMuniOut" dir="ltr">0%</strong></span>
+            <span><i class="dot dot-state"></i><span data-text="barState">State 20%</span> <strong id="pctStateOut" dir="ltr">0%</strong></span>
+            <span><i class="dot dot-fees"></i><span data-text="barFees">Fees</span> <strong id="pctFeesOut" dir="ltr">0%</strong></span>
+          </div>
+
+          <div class="skikt-box">
+            <div class="skikt-head">
+              <strong data-text="skiktTitle">Skiktgräns (20% state income tax)</strong>
+              <span id="skiktBadge" class="status-badge is-ok" data-text="skiktBelow">Below Skiktgräns</span>
+            </div>
+            <div class="skikt-track" aria-hidden="true">
+              <div id="skiktFill" class="skikt-fill"></div>
+            </div>
+            <p id="skiktDesc" class="skikt-desc tabular"></p>
+          </div>
+        </div>
+
+        <div class="card payslip-card">
+          <div class="payslip-head">
+            <h2 class="card-subtitle" data-text="payslipTitle">Monthly &amp; Annual Breakdown</h2>
+            <span id="printYearMeta" class="print-meta tabular" dir="ltr">SE · 2026</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="tax-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-text="colItem">Component</th>
+                  <th scope="col" class="num" data-text="colMonth">Monthly</th>
+                  <th scope="col" class="num" data-text="colYear">Annual</th>
+                </tr>
+              </thead>
+              <tbody class="tabular">
+                <tr>
+                  <td data-text="rowGross">Gross cash salary</td>
+                  <td id="mGross" class="num" dir="ltr">0 kr</td>
+                  <td id="yGross" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowLonevaxling" hidden>
+                  <td data-text="rowLonevaxling">Salary exchange (Löneväxling)</td>
+                  <td id="mLonevaxling" class="num" dir="ltr">0 kr</td>
+                  <td id="yLonevaxling" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowForman" hidden>
+                  <td data-text="rowForman">Taxable benefit (Förmånsvärde)</td>
+                  <td id="mForman" class="num" dir="ltr">0 kr</td>
+                  <td id="yForman" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr class="is-muted">
+                  <td data-text="rowGrundavdrag">Basic deduction (Grundavdrag)</td>
+                  <td id="mGrund" class="num" dir="ltr">0 kr</td>
+                  <td id="yGrund" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr>
+                  <td data-text="rowKommunalGross">Municipal &amp; regional tax (before credit)</td>
+                  <td id="mKommunalGross" class="num" dir="ltr">0 kr</td>
+                  <td id="yKommunalGross" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr class="is-credit">
+                  <td data-text="rowJsa">Earned income credit (Jobbskatteavdrag)</td>
+                  <td id="mJsa" class="num" dir="ltr">0 kr</td>
+                  <td id="yJsa" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowStatlig">
+                  <td data-text="rowStatlig">State income tax (20% &gt; Skiktgräns)</td>
+                  <td id="mStatlig" class="num" dir="ltr">0 kr</td>
+                  <td id="yStatlig" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr>
+                  <td data-text="rowFees">Public service + Burial (+ Church)</td>
+                  <td id="mFees" class="num" dir="ltr">0 kr</td>
+                  <td id="yFees" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr class="is-sub">
+                  <td data-text="rowTotalTax">Total income tax &amp; fees</td>
+                  <td id="mTotalTax" class="num" dir="ltr">0 kr</td>
+                  <td id="yTotalTax" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr class="is-total">
+                  <td data-text="rowNet">Net take-home pay</td>
+                  <td id="mNet" class="num" dir="ltr">0 kr</td>
+                  <td id="yNet" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowEmployerFee" class="is-muted" hidden>
+                  <td data-text="rowEmployerFee">Employer contribution (31.42%)</td>
+                  <td id="mEmpFee" class="num" dir="ltr">0 kr</td>
+                  <td id="yEmpFee" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowEmployerTotal" class="is-muted" hidden>
+                  <td data-text="rowEmployerTotal">Total employer cost</td>
+                  <td id="mEmpTotal" class="num" dir="ltr">0 kr</td>
+                  <td id="yEmpTotal" class="num" dir="ltr">0 kr</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="preview-actions">
+            <button id="copySummaryBtn" type="button" class="btn-secondary">
+              <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="10" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 13H4.5A1.5 1.5 0 0 1 3 11.5v-7A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5V5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span data-text="copySummary">Copy summary</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-primary">
+              <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7V3.5h10V7M5 14H3.5a1 1 0 0 1-1-1V8.5a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5V13a1 1 0 0 1-1 1H15" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="11" width="10" height="6" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span data-text="printBtn">Print / Save A4 PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="disclaimerBox" class="disclaimer" data-text="disclaimer"></p>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+      <h2 id="guide" data-text="guideTitle">About SE Net Salary (Sweden)</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+    <button id="share" type="button" data-text="share">Share tool</button>
+
+    <div class="guide-body">
+      <p id="guideSec1"></p>
+      <p id="guideSec2"></p>
+      <p id="guideSec3"></p>
+      <p class="guide-disclaimer" data-text="guideDisclaimer"></p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -72,11 +349,12 @@
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=se-lone-netto&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=se-lone-netto&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
   </dialog>
+
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 </body>
 </html>

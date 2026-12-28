@@ -829,3 +829,9 @@ footer a, #versions summary { color: var(--accent); cursor: pointer; }
   .card { border-color: #c9cdd2; break-inside: avoid; margin-bottom: 10pt; }
   .split-bar, .skikt-track { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+body.amount-blocked :is(#mobileNetJump,#panelBreakdown) { display: none !important }
+.amount-error { font-size: .9rem; line-height: 1.45; background: #fff1d5; color: #733607; padding: 8px 10px; border-radius: 8px; overflow-wrap: anywhere }
+@media print { [hidden] { display: none !important; } }
+#salaryInput[aria-invalid="true"] { outline: 2px solid #a43c1a }
+input[aria-invalid="true"] { outline: 2px solid #a43c1a }

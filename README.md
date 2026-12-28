@@ -1,5 +1,7 @@
 # SE Net Salary & Tax Calc
 
+[Open the app](https://peterkuo.github.io/se-lone-netto/)
+
 Swedish monthly & annual net salary calculator (**Kommunalskatt**, **Statlig inkomstskatt** 20% above **Skiktgräns**, **Grundavdrag**, and **Jobbskatteavdrag**) for income years **2025–2026**.
 
 - **Region**: Sweden (`SE`, `data-region="SE"`)

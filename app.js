@@ -179,7 +179,7 @@
     el('modeAnnualGross').classList.toggle('is-selected', state.mode === 'annualGross');
     el('modeTargetNet').classList.toggle('is-selected', state.mode === 'targetNet');
 
-    el('salaryInput').value = String(Math.round(state.amountOre / 100));
+    el('salaryInput').value = String(state.amountOre / 100);
     el('municipalRate').value = (state.kommunalBps / 100).toFixed(2);
     el('churchToggle').checked = state.churchEnabled;
     el('churchRate').value = (state.churchBps / 100).toFixed(2);
@@ -230,9 +230,68 @@
       lawBanner.hidden = true;
     }
 
+    const limits = {
+  "salaryInput": [
+    0,
+    5000000,
+    2
+  ],
+  "municipalRate": [
+    20,
+    45,
+    2
+  ],
+  "churchRate": [
+    0,
+    3,
+    2
+  ],
+  "begravningRate": [
+    0,
+    1.5,
+    3
+  ],
+  "lonevaxlingInput": [
+    0,
+    5000000,
+    2
+  ],
+  "formanInput": [
+    0,
+    5000000,
+    2
+  ]
+};
+    if (state.mode === 'annualGross') limits.salaryInput[1] *= 12;
+    let fieldError = '';
+    for (const [id, [min, max, digits]] of Object.entries(limits)) {
+      const input = el(id);
+      const value = input.value.trim().replace(',', '.');
+      const invalid = !input.disabled && (!/^\d+(?:\.\d+)?$/.test(value)
+        || (value.split('.')[1]?.length || 0) > digits || Number(value) < min || Number(value) > max);
+      input.setAttribute('aria-invalid', String(invalid));
+      if (invalid && !fieldError) {
+        const label = input.labels?.[0]?.textContent.trim() || id;
+        const hint = document.documentElement.lang.startsWith('en') ? 'Check' : 'Kontrollera fältet';
+        fieldError = hint + ' · ' + label + ' · ' + min + '–' + max + (digits ? ' · Δ ' + 10 ** -digits : ' · Δ 1');
+      }
+    }
+    const amountIssue = Boolean(fieldError || result.unreachable);
+    document.body.classList.toggle('amount-blocked', amountIssue);
+    el('amountError').hidden = !amountIssue;
+    for (const button of document.querySelectorAll('#copySummary,#copyBtn,#copySummaryBtn,#exportCsv,#exportCsvBtn,#printBtn,#tabPayslip,#tabSchedule,#tabBreakdown')) button.disabled = amountIssue;
+    if (amountIssue) {
+      el('amountError').textContent = fieldError || (document.documentElement.lang.startsWith('sv') ? "Kontrollera beloppet. Högsta bruttolön är 5 000 000 kr/mån eller 60 000 000 kr/år. Inget resultat inom gränsen." : "Check the amount. No result within the gross limit of SEK 5,000,000/month or 60,000,000/year.");
+      for (const item of document.querySelectorAll('#heroOutput,#mhValue,#mNet,#valNet,#grossMonthlyOut,#netMonthly')) item.textContent = '—';
+      lastRenderedResult = null;
+      return;
+    }
     // Hero KPIs
     el('netMonthly').textContent = formatSek(m.netCashOre, lang);
-    el('mobileNetOut').textContent = formatSek(m.netCashOre, lang);
+    const reverse = state.mode === 'targetNet';
+    document.querySelector('.mobile-net-label').textContent = reverse ? t.grossMonthlyLabel : t.netMonthlyLabel;
+    el('mobileNetOut').textContent = formatSek(reverse ? m.cashGrossOre : m.netCashOre, lang);
+    el('preset35k').parentElement.hidden = state.mode !== 'monthlyGross';
     el('mobileNetSub').textContent = `${formatPct(result.effectiveTaxPct, 1, lang)} →`;
     el('grossMonthlyOut').textContent = formatSek(m.cashGrossOre, lang);
     el('netAnnualOut').textContent = formatSek(y.netCashOre, lang);
@@ -419,8 +478,7 @@
 
   el('salaryInput').oninput = () => {
     const rawOre = parseAmountSekToOre(el('salaryInput').value);
-    const maxAllowed = state.mode === 'annualGross' ? MAX_MONTHLY_ORE * 12 : MAX_MONTHLY_ORE;
-    state.amountOre = Math.min(maxAllowed, rawOre);
+    state.amountOre = rawOre;
     const presetMap = { preset35k: 3500000, preset45k: 4500000, preset55k: 5500000, preset70k: 7000000 };
     for (const [id, ore] of Object.entries(presetMap)) {
       el(id).classList.toggle('is-selected', state.mode === 'monthlyGross' && state.amountOre === ore);

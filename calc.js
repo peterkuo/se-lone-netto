@@ -289,32 +289,26 @@ function calculateAnnualFromGross(annualCashGrossOre, options = {}) {
 
 // Monotonic binary search in integer ore to find Gross Annual that yields target Net Monthly/Annual.
 function solveGrossForTargetNet(targetNetMonthlyOre, options = {}) {
-  const targetNetMonthly = clampOre(targetNetMonthlyOre, 0, MAX_MONTHLY_ORE);
-  if (targetNetMonthly === 0) {
-    return calculateAnnualFromGross(0, options);
-  }
-  const targetAnnualNet = targetNetMonthly * 12;
-  let lo = targetAnnualNet;
-  let hi = Math.max(targetAnnualNet * 3, 240000000);
-  const maxBound = MAX_MONTHLY_ORE * 12;
-  if (hi > maxBound) hi = maxBound;
-
+  const target = Math.max(0, Math.round(targetNetMonthlyOre));
+  // Search whole monthly kronor, the exact units shown in the gross field.
+  const forward = kr => calculateAnnualFromGross(kr * 1200, options);
+  let lo = 0;
+  let hi = MAX_MONTHLY_ORE / 100;
+  if (forward(hi).monthly.netCashOre < target) return {unreachable:true};
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);
-    const res = calculateAnnualFromGross(mid, options);
-    if (res.annual.netCashOre < targetAnnualNet) {
-      lo = mid + 1;
-    } else {
-      hi = mid;
-    }
+    if (forward(mid).monthly.netCashOre < target) lo = mid + 1;
+    else hi = mid;
   }
-  // Snap gross to clean whole SEK (100 ore) if it remains within <= 50 ore of target monthly net.
-  const snappedGross = Math.round(lo / 100) * 100;
-  return calculateAnnualFromGross(snappedGross, options);
+  const result = forward(lo);
+  return result.monthly.netCashOre >= target ? result : {unreachable:true};
 }
 
 function evaluateSalary(input = {}) {
   const mode = ['monthlyGross', 'annualGross', 'targetNet'].includes(input.mode) ? input.mode : 'monthlyGross';
+  if (input.amountOre > MAX_MONTHLY_ORE * (mode === 'annualGross' ? 12 : 1)) {
+    return {mode, result:{unreachable:true}};
+  }
   const amountOre = clampOre(input.amountOre, 4500000, MAX_MONTHLY_ORE * 12);
   const opts = {
     taxYear: input.taxYear === '2025' ? '2025' : '2026',

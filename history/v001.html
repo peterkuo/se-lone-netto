@@ -1,0 +1,2424 @@
+<!doctype html>
+<html lang="en" data-region="SE">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#1e466e">
+  <meta name="description" content="Calculate Swedish monthly net salary, Kommunalskatt, Statlig inkomstskatt (20% above Skiktgräns), Grundavdrag, and Jobbskatteavdrag. 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SE Net Salary &amp; Tax Calc (Sweden)">
+  <meta property="og:description" content="Swedish monthly net salary &amp; tax calculator: Kommunalskatt, 20% Statlig inkomstskatt above Skiktgräns, Grundavdrag &amp; Jobbskatteavdrag. 100% local.">
+  <title>SE Net Salary &amp; Tax Calc</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #eceae0;
+  --ink: #1e2833;
+  --ink-muted: #546270;
+  --accent: #1e466e;
+  --accent-ink: #ffffff;
+  --net-ink: #1e5c4a;
+  --net-bg: #e5f1ec;
+  --warn: #8a5a19;
+  --warn-bg: #fbf0da;
+  --danger: #94342b;
+  --danger-bg: #fae9e7;
+  --line: #d8d5c9;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 20px;
+  font: 100%/1.48 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(16px, 3svh, 36px); }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 12px; }
+}
+
+* { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media screen {
+  [hidden] { display: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(16px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.brand strong {
+  font-size: 1.08rem;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-pill {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.meta-ver {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.byline { opacity: 0.85; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.12s ease, background-color 0.12s ease;
+}
+
+button:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  padding: 0 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.law-banner {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid #e3c894;
+  border-radius: var(--radius);
+  padding: 9px 14px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.tabs button {
+  background: transparent;
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel { display: none; min-width: 0; }
+.panel.is-active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+}
+
+@media (min-width: 960px) {
+  .tabs { display: none; }
+  .workspace {
+    grid-template-columns: minmax(360px, 445px) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-content: start;
+  }
+  .right-col {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.card-title { margin: 0; font-size: 1.04rem; line-height: 1.3; }
+.card-subtitle { margin: 0; font-size: 0.96rem; line-height: 1.3; }
+.region-note { margin: 2px 0 0; font-size: 0.82rem; color: var(--ink-muted); }
+
+.seg-group {
+  display: grid;
+  gap: 4px;
+  background: var(--surface-alt);
+  padding: 3px;
+  border-radius: 11px;
+}
+
+.year-switch {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex-shrink: 0;
+}
+
+.mode-switch {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.seg-btn {
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 5px;
+  min-height: var(--tap-min);
+  border-radius: 8px;
+  line-height: 1.18;
+  text-align: center;
+}
+
+.seg-btn.is-selected {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px #00000014;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.input-suffix {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  min-height: var(--tap-min);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.input-suffix:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid #1e466e33;
+}
+
+.input-suffix input {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  padding: 6px 10px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.unit-tag {
+  flex-shrink: 0;
+  padding: 0 10px 0 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  user-select: none;
+}
+
+select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.92rem;
+  padding: 8px 10px;
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.preset-btn {
+  min-height: var(--tap-min);
+  padding: 6px 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid transparent;
+}
+
+.preset-btn.is-selected {
+  background: #e6eef5;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.muni-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.4rem;
+  gap: 10px;
+  align-items: end;
+}
+
+@media (max-width: 440px) {
+  .muni-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.action-row, .preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-primary {
+  flex: 1 1 11rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.btn-secondary {
+  flex: 1 1 9rem;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.ico {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+details.card > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--accent);
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+}
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+}
+details.card[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.exceptions-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 420px) {
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+.mobile-net-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid #bfd7ce;
+  background: var(--net-bg);
+  color: var(--ink);
+  text-align: start;
+}
+.mobile-net-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+.mobile-net-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.mobile-net-main strong {
+  font-size: 1.28rem;
+  font-weight: 800;
+  color: var(--net-ink);
+  line-height: 1.15;
+}
+.mobile-net-sub {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--net-ink);
+  background: var(--surface);
+  border: 1px solid #cfe2db;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+@media (min-width: 960px) {
+  .mobile-net-bar { display: none; }
+}
+
+.hero-card { gap: 8px; padding: 11px 15px; }
+.payslip-card { gap: 8px; padding: 11px 15px; }
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hero-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.hero-value {
+  display: block;
+  font-size: clamp(1.7rem, 3.2vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--net-ink);
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.hero-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 6px 16px;
+}
+
+.kpi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 0.8rem;
+}
+.kpi span { color: var(--ink-muted); }
+.kpi strong { font-size: 0.94rem; color: var(--ink); }
+
+.split-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+
+.seg-net { background: #246454; transition: width 0.18s ease; }
+.seg-muni { background: #2c5f8a; transition: width 0.18s ease; }
+.seg-state { background: #b86a1f; transition: width 0.18s ease; }
+.seg-fees { background: #7f8c96; transition: width 0.18s ease; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+.legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.legend strong { color: var(--ink); }
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.dot-net { background: #246454; }
+.dot-muni { background: #2c5f8a; }
+.dot-state { background: #b86a1f; }
+.dot-fees { background: #7f8c96; }
+
+.skikt-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+
+.skikt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.status-badge {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.status-badge.is-ok { background: var(--net-bg); color: var(--net-ink); }
+.status-badge.is-warn { background: var(--warn-bg); color: var(--warn); }
+
+.skikt-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+.skikt-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+.skikt-fill.is-warn { background: #b86a1f; }
+
+.skikt-desc {
+  margin: 0;
+  font-size: 0.81rem;
+  color: var(--ink-muted);
+  line-height: 1.38;
+}
+
+.payslip-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.print-meta {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.tax-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.tax-table th, .tax-table td {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--surface-alt);
+  text-align: start;
+}
+
+.tax-table th {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+  border-bottom-color: var(--line);
+}
+
+.tax-table .num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.tax-table tr.is-muted td { color: var(--ink-muted); }
+.tax-table tr.is-credit td:not(:first-child) { color: var(--net-ink); }
+.tax-table tr.is-sub td {
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+}
+.tax-table tr.is-total td {
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: var(--net-ink);
+  border-bottom: 0;
+  padding-top: 8px;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.79rem;
+  line-height: 1.42;
+  color: var(--ink-muted);
+  padding: 0 4px;
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #1e28334d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+h2 { margin: 0; font-size: 1.15rem; }
+h3 { margin-bottom: 0.25rem; }
+p { margin-top: 0.25rem; }
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 0.75rem;
+}
+.lang-row label { font-weight: 600; flex: 0 0 auto; }
+.lang-row #language { flex: 1 1 auto; min-width: min(7.4rem, 100%); max-width: 100%; }
+
+#share {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  background: var(--surface-alt);
+  font-weight: 600;
+}
+
+.guide-body {
+  margin-top: 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.guide-disclaimer {
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+  border-left: 3px solid var(--line);
+  padding-left: 10px;
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; font-weight: 600; }
+footer { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1rem; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, #versions summary { color: var(--accent); cursor: pointer; }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; width: 100%; margin-top: 0.75rem; padding: 8px 12px; border-radius: 10px; background: var(--surface-alt); }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+#toast {
+  display: none;
+  position: fixed;
+  inset: auto auto max(18px, env(safe-area-inset-bottom, 0px)) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  z-index: 40;
+}
+#toast:popover-open, #toast.show {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 1;
+}
+.toast-undo {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #ffffff26;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body { background: #ffffff; padding: 0; display: block; }
+  main { width: 100%; max-width: none; }
+  .app-header #help, .law-banner, .tabs, #panelCalc, .preview-actions, #toast, dialog {
+    display: none !important;
+  }
+  .workspace { display: block; }
+  #panelBreakdown { display: block !important; position: static; max-height: none; overflow: visible; }
+  .card { border-color: #c9cdd2; break-inside: avoid; margin-bottom: 10pt; }
+  .split-bar, .skikt-track { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="app-header">
+      <div class="brand">
+        <strong data-text="appTitle">SE Net Salary</strong>
+        <span class="region-pill" dir="ltr">SE</span>
+        <small class="meta-ver" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; settings" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawNoticeBanner" class="law-banner" role="status" hidden></div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Salary &amp; Tax</button>
+      <button id="tabBreakdown" type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-text="tabBreakdown">Payslip &amp; Print</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active" aria-labelledby="tabCalc">
+        <button id="mobileNetJump" type="button" class="mobile-net-bar">
+          <div class="mobile-net-main">
+            <span class="mobile-net-label" data-text="netMonthlyLabel">Estimated monthly net pay</span>
+            <strong id="mobileNetOut" class="tabular" dir="ltr">0 kr</strong>
+          </div>
+          <span id="mobileNetSub" class="mobile-net-sub tabular" dir="ltr">22.0 %</span>
+        </button>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h1 class="card-title" data-text="inputTitle">Salary &amp; Municipality</h1>
+              <p class="region-note" data-text="regionTag">Sweden only · Skatteverket</p>
+            </div>
+            <div class="seg-group year-switch" role="group" aria-label="Income year">
+              <button id="year2026" type="button" class="seg-btn is-selected" dir="ltr">2026</button>
+              <button id="year2025" type="button" class="seg-btn" dir="ltr">2025</button>
+            </div>
+          </div>
+
+          <div class="seg-group mode-switch" role="group" aria-labelledby="modeLabel">
+            <span id="modeLabel" class="sr-only" data-text="modeLabel">Input mode</span>
+            <button id="modeMonthlyGross" type="button" class="seg-btn is-selected" data-text="modeMonthlyGross">Monthly gross</button>
+            <button id="modeAnnualGross" type="button" class="seg-btn" data-text="modeAnnualGross">Annual gross</button>
+            <button id="modeTargetNet" type="button" class="seg-btn" data-text="modeTargetNet">Target net / mo</button>
+          </div>
+
+          <div class="field">
+            <label id="salaryLabel" for="salaryInput" data-text="salaryLabelMonthly">Gross monthly salary (SEK)</label>
+            <div class="input-suffix">
+              <input id="salaryInput" type="text" inputmode="decimal" size="1" autocomplete="off" value="45000" dir="ltr">
+              <span class="unit-tag" dir="ltr">kr</span>
+            </div>
+          </div>
+
+          <div class="preset-row" role="group" aria-labelledby="presetsHeading">
+            <span id="presetsHeading" class="sr-only" data-text="presetsLabel">Quick salary presets</span>
+            <button id="preset35k" type="button" class="preset-btn tabular" dir="ltr">35 000</button>
+            <button id="preset45k" type="button" class="preset-btn tabular is-selected" dir="ltr">45 000</button>
+            <button id="preset55k" type="button" class="preset-btn tabular" dir="ltr">55 000</button>
+            <button id="preset70k" type="button" class="preset-btn tabular" dir="ltr">70 000</button>
+          </div>
+
+          <div class="muni-grid">
+            <div class="field">
+              <label for="municipality" data-text="municipalityLabel">Municipality (Kommunalskatt)</label>
+              <select id="municipality"></select>
+            </div>
+            <div class="field">
+              <label for="municipalRate" data-text="rateLabel">Kommunal + region rate (%)</label>
+              <div class="input-suffix">
+                <input id="municipalRate" type="text" inputmode="decimal" size="1" autocomplete="off" value="32.38" dir="ltr">
+                <span class="unit-tag" dir="ltr">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="sampleHighBtn" type="button" class="btn-secondary" data-text="sampleHighBtn">High-earner sample (68k)</button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+          </div>
+        </div>
+
+        <details id="exceptionsDetails" class="card">
+          <summary data-text="exceptionsSummary">Church fee, Löneväxling, Benefits &amp; Employer cost</summary>
+          <div class="exceptions-grid">
+            <label class="check-row" for="churchToggle">
+              <input id="churchToggle" type="checkbox">
+              <span data-text="churchToggle">Member of Svenska kyrkan (church fee)</span>
+            </label>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="churchRate" data-text="churchRateLabel">Church fee rate (%)</label>
+                <div class="input-suffix">
+                  <input id="churchRate" type="text" inputmode="decimal" size="1" autocomplete="off" value="1.03" dir="ltr">
+                  <span class="unit-tag" dir="ltr">%</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="begravningRate" data-text="begravningLabel">Burial fee / Begravningsavgift (%)</label>
+                <div class="input-suffix">
+                  <input id="begravningRate" type="text" inputmode="decimal" size="1" autocomplete="off" value="0.292" dir="ltr">
+                  <span class="unit-tag" dir="ltr">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="lonevaxlingInput" data-text="lonevaxlingLabel">Salary exchange / Löneväxling (SEK/mo)</label>
+                <div class="input-suffix">
+                  <input id="lonevaxlingInput" type="text" inputmode="decimal" size="1" autocomplete="off" value="0" dir="ltr">
+                  <span class="unit-tag" dir="ltr">kr</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="formanInput" data-text="formanLabel">Taxable benefit / Förmånsvärde (SEK/mo)</label>
+                <div class="input-suffix">
+                  <input id="formanInput" type="text" inputmode="decimal" size="1" autocomplete="off" value="0" dir="ltr">
+                  <span class="unit-tag" dir="ltr">kr</span>
+                </div>
+              </div>
+            </div>
+
+            <label class="check-row" for="employerToggle">
+              <input id="employerToggle" type="checkbox">
+              <span data-text="employerToggle">Show employer cost (Arbetsgivaravgifter 31.42%)</span>
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <section id="panelBreakdown" class="panel right-col" aria-labelledby="tabBreakdown">
+        <div class="card hero-card">
+          <div class="hero-top">
+            <div>
+              <span class="hero-label" data-text="netMonthlyLabel">Estimated monthly net pay</span>
+              <output id="netMonthly" class="hero-value tabular" dir="ltr">0 kr</output>
+            </div>
+            <div class="hero-kpis tabular">
+              <div class="kpi">
+                <span data-text="grossMonthlyLabel">Monthly gross</span>
+                <strong id="grossMonthlyOut" dir="ltr">0 kr</strong>
+              </div>
+              <div class="kpi">
+                <span data-text="netAnnualLabel">Annual net</span>
+                <strong id="netAnnualOut" dir="ltr">0 kr</strong>
+              </div>
+              <div class="kpi">
+                <span data-text="effectiveTaxLabel">Effective tax</span>
+                <strong id="effectiveTaxOut" dir="ltr">0.0 %</strong>
+              </div>
+              <div class="kpi">
+                <span data-text="marginalTaxLabel">Marginal rate</span>
+                <strong id="marginalTaxOut" dir="ltr">0.0 %</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="split-bar" aria-hidden="true">
+            <div id="barNet" class="seg-net"></div>
+            <div id="barMuni" class="seg-muni"></div>
+            <div id="barState" class="seg-state"></div>
+            <div id="barFees" class="seg-fees"></div>
+          </div>
+          <div class="legend tabular">
+            <span><i class="dot dot-net"></i><span data-text="barNet">Net pay</span> <strong id="pctNetOut" dir="ltr">0%</strong></span>
+            <span><i class="dot dot-muni"></i><span data-text="barMuni">Municipal</span> <strong id="pctMuniOut" dir="ltr">0%</strong></span>
+            <span><i class="dot dot-state"></i><span data-text="barState">State 20%</span> <strong id="pctStateOut" dir="ltr">0%</strong></span>
+            <span><i class="dot dot-fees"></i><span data-text="barFees">Fees</span> <strong id="pctFeesOut" dir="ltr">0%</strong></span>
+          </div>
+
+          <div class="skikt-box">
+            <div class="skikt-head">
+              <strong data-text="skiktTitle">Skiktgräns (20% state income tax)</strong>
+              <span id="skiktBadge" class="status-badge is-ok" data-text="skiktBelow">Below Skiktgräns</span>
+            </div>
+            <div class="skikt-track" aria-hidden="true">
+              <div id="skiktFill" class="skikt-fill"></div>
+            </div>
+            <p id="skiktDesc" class="skikt-desc tabular"></p>
+          </div>
+        </div>
+
+        <div class="card payslip-card">
+          <div class="payslip-head">
+            <h2 class="card-subtitle" data-text="payslipTitle">Monthly &amp; Annual Breakdown</h2>
+            <span id="printYearMeta" class="print-meta tabular" dir="ltr">SE · 2026</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="tax-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-text="colItem">Component</th>
+                  <th scope="col" class="num" data-text="colMonth">Monthly</th>
+                  <th scope="col" class="num" data-text="colYear">Annual</th>
+                </tr>
+              </thead>
+              <tbody class="tabular">
+                <tr>
+                  <td data-text="rowGross">Gross cash salary</td>
+                  <td id="mGross" class="num" dir="ltr">0 kr</td>
+                  <td id="yGross" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowLonevaxling" hidden>
+                  <td data-text="rowLonevaxling">Salary exchange (Löneväxling)</td>
+                  <td id="mLonevaxling" class="num" dir="ltr">0 kr</td>
+                  <td id="yLonevaxling" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowForman" hidden>
+                  <td data-text="rowForman">Taxable benefit (Förmånsvärde)</td>
+                  <td id="mForman" class="num" dir="ltr">0 kr</td>
+                  <td id="yForman" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr class="is-muted">
+                  <td data-text="rowGrundavdrag">Basic deduction (Grundavdrag)</td>
+                  <td id="mGrund" class="num" dir="ltr">0 kr</td>
+                  <td id="yGrund" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr>
+                  <td data-text="rowKommunalGross">Municipal &amp; regional tax (before credit)</td>
+                  <td id="mKommunalGross" class="num" dir="ltr">0 kr</td>
+                  <td id="yKommunalGross" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr class="is-credit">
+                  <td data-text="rowJsa">Earned income credit (Jobbskatteavdrag)</td>
+                  <td id="mJsa" class="num" dir="ltr">0 kr</td>
+                  <td id="yJsa" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowStatlig">
+                  <td data-text="rowStatlig">State income tax (20% &gt; Skiktgräns)</td>
+                  <td id="mStatlig" class="num" dir="ltr">0 kr</td>
+                  <td id="yStatlig" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr>
+                  <td data-text="rowFees">Public service + Burial (+ Church)</td>
+                  <td id="mFees" class="num" dir="ltr">0 kr</td>
+                  <td id="yFees" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr class="is-sub">
+                  <td data-text="rowTotalTax">Total income tax &amp; fees</td>
+                  <td id="mTotalTax" class="num" dir="ltr">0 kr</td>
+                  <td id="yTotalTax" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr class="is-total">
+                  <td data-text="rowNet">Net take-home pay</td>
+                  <td id="mNet" class="num" dir="ltr">0 kr</td>
+                  <td id="yNet" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowEmployerFee" class="is-muted" hidden>
+                  <td data-text="rowEmployerFee">Employer contribution (31.42%)</td>
+                  <td id="mEmpFee" class="num" dir="ltr">0 kr</td>
+                  <td id="yEmpFee" class="num" dir="ltr">0 kr</td>
+                </tr>
+                <tr id="rowEmployerTotal" class="is-muted" hidden>
+                  <td data-text="rowEmployerTotal">Total employer cost</td>
+                  <td id="mEmpTotal" class="num" dir="ltr">0 kr</td>
+                  <td id="yEmpTotal" class="num" dir="ltr">0 kr</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="preview-actions">
+            <button id="copySummaryBtn" type="button" class="btn-secondary">
+              <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="10" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 13H4.5A1.5 1.5 0 0 1 3 11.5v-7A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5V5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span data-text="copySummary">Copy summary</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-primary">
+              <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7V3.5h10V7M5 14H3.5a1 1 0 0 1-1-1V8.5a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5V13a1 1 0 0 1-1 1H15" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="11" width="10" height="6" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span data-text="printBtn">Print / Save A4 PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="disclaimerBox" class="disclaimer" data-text="disclaimer"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="guideTitle">About SE Net Salary (Sweden)</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+    <button id="share" type="button" data-text="share">Share tool</button>
+
+    <div class="guide-body">
+      <p id="guideSec1"></p>
+      <p id="guideSec2"></p>
+      <p id="guideSec3"></p>
+      <p class="guide-disclaimer" data-text="guideDisclaimer"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=se-lone-netto&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A) Region-locked SE tool: full UI in Swedish (sv) and English (en); other languages fall back to en.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "SE Net Salary",
+    "regionTag": "Sweden only · Skatteverket",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & settings",
+    "close": "Close",
+    "share": "Share tool",
+    "shareCopied": "Tool link copied.",
+    "shareFailed": "Unable to copy the link.",
+    "shareSummary": "SE Net Salary & Tax Calc — Swedish Kommunalskatt, Statlig inkomstskatt (20% above Skiktgräns), Grundavdrag & Jobbskatteavdrag. 100% local & offline.",
+    "lawReviewBanner": "Tax year rates shown are for {taxYear}. Please verify the latest Skatteverket figures — calculations remain open.",
+    "tabCalc": "Salary & Tax",
+    "tabBreakdown": "Payslip & Print",
+    "inputTitle": "Salary & Municipality",
+    "yearLabel": "Income year",
+    "modeLabel": "Input mode",
+    "modeMonthlyGross": "Monthly gross",
+    "modeAnnualGross": "Annual gross",
+    "modeTargetNet": "Target net / mo",
+    "salaryLabelMonthly": "Gross monthly salary (SEK)",
+    "salaryLabelAnnual": "Gross annual salary (SEK)",
+    "salaryLabelTargetNet": "Desired monthly net pay (SEK)",
+    "presetsLabel": "Quick salary presets",
+    "municipalityLabel": "Municipality (Kommunalskatt)",
+    "muniNational": "National average",
+    "muniStockholm": "Stockholm",
+    "muniGoteborg": "Göteborg",
+    "muniMalmo": "Malmö",
+    "muniUppsala": "Uppsala",
+    "muniSolna": "Solna",
+    "muniOsteraker": "Österåker · Lowest",
+    "muniDorotea": "Dorotea · Highest",
+    "muniCustom": "Custom rate",
+    "rateLabel": "Kommunal + region rate (%)",
+    "sampleHighBtn": "High-earner sample (68k)",
+    "sampleLoaded": "Loaded high-earner sample (68,000 SEK/mo).",
+    "resetBtn": "Reset",
+    "resetToast": "Reset to default 45,000 SEK.",
+    "undo": "Undo",
+    "restored": "Restored previous inputs.",
+    "exceptionsSummary": "Church fee, Löneväxling, Benefits & Employer cost",
+    "churchToggle": "Member of Svenska kyrkan (church fee)",
+    "churchRateLabel": "Church fee rate (%)",
+    "begravningLabel": "Burial fee / Begravningsavgift (%)",
+    "lonevaxlingLabel": "Salary exchange / Löneväxling (SEK/mo)",
+    "formanLabel": "Taxable benefit / Förmånsvärde (SEK/mo)",
+    "employerToggle": "Show employer cost (Arbetsgivaravgifter 31.42%)",
+    "netMonthlyLabel": "Estimated monthly net pay",
+    "netAnnualLabel": "Annual net",
+    "grossMonthlyLabel": "Monthly gross",
+    "effectiveTaxLabel": "Effective tax",
+    "marginalTaxLabel": "Marginal rate",
+    "barNet": "Net pay",
+    "barMuni": "Municipal",
+    "barState": "State 20%",
+    "barFees": "Fees",
+    "skiktTitle": "Skiktgräns (20% state income tax)",
+    "skiktBelow": "Below Skiktgräns",
+    "skiktAbove": "Above Skiktgräns (+20%)",
+    "skiktBelowDesc": "{room} / mo ({annual} / yr) left before the 20% state tax threshold (Brytpunkt {brytpunkt} / mo).",
+    "skiktAboveDesc": "{excess} / yr above Skiktgräns ({skikt} taxable). The 20% state tax applies only to income above the threshold.",
+    "payslipTitle": "Monthly & Annual Breakdown",
+    "colItem": "Component",
+    "colMonth": "Monthly",
+    "colYear": "Annual",
+    "rowGross": "Gross cash salary",
+    "rowLonevaxling": "Salary exchange (Löneväxling)",
+    "rowForman": "Taxable benefit (Förmånsvärde)",
+    "rowGrundavdrag": "Basic deduction (Grundavdrag)",
+    "rowKommunalGross": "Municipal & regional tax (before credit)",
+    "rowJsa": "Earned income credit (Jobbskatteavdrag)",
+    "rowStatlig": "State income tax (20% > Skiktgräns)",
+    "rowFees": "Public service + Burial (+ Church)",
+    "rowTotalTax": "Total income tax & fees",
+    "rowNet": "Net take-home pay",
+    "rowEmployerFee": "Employer contribution (31.42%)",
+    "rowEmployerTotal": "Total employer cost",
+    "copySummary": "Copy summary",
+    "summaryCopied": "Summary copied to clipboard.",
+    "copyFailed": "Could not copy summary.",
+    "printBtn": "Print / Save A4 PDF",
+    "printToast": "Print dialog opened (save as A4 PDF).",
+    "disclaimer": "Estimate only — for personal planning in Sweden, not formal tax or legal advice. Based on Skatteverket & Inkomstskattelagen 2025–2026 rules (under age 66).",
+    "guideTitle": "About SE Net Salary (Sweden)",
+    "guideSec1": "<strong>How Swedish salary tax works:</strong> Your employer withholds preliminary tax based on your municipality & region rate (<strong>Kommunalskatt</strong>, ~32.38% avg in 2026), reduced by the automatic <strong>Grundavdrag</strong> and <strong>Jobbskatteavdrag</strong> tax credit.",
+    "guideSec2": "<strong>Statlig inkomstskatt (20% above Skiktgräns):</strong> Only taxable income above Skiktgräns (643,000 SEK in 2026; 625,800 SEK in 2025 — equivalent to ~55,033 SEK/mo gross before Grundavdrag) triggers the 20% state income tax.",
+    "guideSec3": "<strong>100% local & private:</strong> All calculations run strictly in your browser with integer-öre precision. Zero server uploads.",
+    "guideDisclaimer": "Disclaimer: Calculations are indicative estimates for Sweden (income years 2025–2026, under age 66, Skatteverket rules) and do not constitute formal tax, payroll, or legal advice.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "sv": {
+    "name": "Svenska",
+    "appTitle": "Lön efter skatt",
+    "regionTag": "Endast Sverige · Skatteverket",
+    "language": "Språk",
+    "auto": "Automatiskt",
+    "help": "Hjälp & inställningar",
+    "close": "Stäng",
+    "share": "Dela verktyg",
+    "shareCopied": "Länk kopierad.",
+    "shareFailed": "Kunde inte kopiera länken.",
+    "shareSummary": "Lön efter skatt (SE) — Beräkna nettolön med kommunalskatt, statlig inkomstskatt (20 % över skiktgränsen), grundavdrag & jobbskatteavdrag. 100 % lokalt & offline.",
+    "lawReviewBanner": "Beräkningen använder skatteregler för {taxYear}. Kontrollera alltid aktuella belopp hos Skatteverket — kalkylatorn är fortsatt öppen.",
+    "tabCalc": "Lön & skatt",
+    "tabBreakdown": "Specifikation",
+    "inputTitle": "Lön & kommun",
+    "yearLabel": "Inkomstår",
+    "modeLabel": "Beräkningssätt",
+    "modeMonthlyGross": "Månadslön (brutto)",
+    "modeAnnualGross": "Årslön (brutto)",
+    "modeTargetNet": "Önskad nettolön / mån",
+    "salaryLabelMonthly": "Bruttomånadslön (kr)",
+    "salaryLabelAnnual": "Bruttoårslön (kr)",
+    "salaryLabelTargetNet": "Önskad nettolön per månad (kr)",
+    "presetsLabel": "Snabbval lön",
+    "municipalityLabel": "Kommun (kommunalskatt)",
+    "muniNational": "Riksgenomsnitt",
+    "muniStockholm": "Stockholm",
+    "muniGoteborg": "Göteborg",
+    "muniMalmo": "Malmö",
+    "muniUppsala": "Uppsala",
+    "muniSolna": "Solna",
+    "muniOsteraker": "Österåker · lägst",
+    "muniDorotea": "Dorotea · högst",
+    "muniCustom": "Egen skattesats",
+    "rateLabel": "Kommun- & regionskatt (%)",
+    "sampleHighBtn": "Exempel: Höginkomst (68 000 kr)",
+    "sampleLoaded": "Exempel laddat: 68 000 kr/mån.",
+    "resetBtn": "Återställ",
+    "resetToast": "Återställd till 45 000 kr.",
+    "undo": "Ångra",
+    "restored": "Tidigare värden återställda.",
+    "exceptionsSummary": "Kyrkoavgift, löneväxling, förmån & arbetsgivaravgift",
+    "churchToggle": "Medlem i Svenska kyrkan (kyrkoavgift)",
+    "churchRateLabel": "Kyrkoavgift (%)",
+    "begravningLabel": "Begravningsavgift (%)",
+    "lonevaxlingLabel": "Löneväxling (kr/mån)",
+    "formanLabel": "Skattepliktigt förmånsvärde (kr/mån)",
+    "employerToggle": "Visa arbetsgivarkostnad (arbetsgivaravgift 31,42 %)",
+    "netMonthlyLabel": "Beräknad nettolön per månad",
+    "netAnnualLabel": "Årsnetto",
+    "grossMonthlyLabel": "Brutto / mån",
+    "effectiveTaxLabel": "Effektiv skatt",
+    "marginalTaxLabel": "Marginalskatt",
+    "barNet": "Nettolön",
+    "barMuni": "Kommunal",
+    "barState": "Statlig 20 %",
+    "barFees": "Avgifter",
+    "skiktTitle": "Skiktgräns (20 % statlig inkomstskatt)",
+    "skiktBelow": "Under skiktgränsen",
+    "skiktAbove": "Över skiktgränsen (+20 %)",
+    "skiktBelowDesc": "{room} / mån ({annual} / år) kvar till 20 % statlig skatt (brytpunkt {brytpunkt} / mån).",
+    "skiktAboveDesc": "{excess} / år över skiktgränsen ({skikt} beskattningsbar). Statlig skatt på 20 % tas bara ut på belopp över gränsen.",
+    "payslipTitle": "Månads- & årsöversikt",
+    "colItem": "Post",
+    "colMonth": "Per månad",
+    "colYear": "Per år",
+    "rowGross": "Kontant bruttolön",
+    "rowLonevaxling": "Löneväxling (avdrag)",
+    "rowForman": "Skattepliktig förmån",
+    "rowGrundavdrag": "Grundavdrag",
+    "rowKommunalGross": "Kommunal- & regionskatt (före avdrag)",
+    "rowJsa": "Jobbskatteavdrag (−)",
+    "rowStatlig": "Statlig inkomstskatt (20 % > skiktgräns)",
+    "rowFees": "Public service + begravning (+ kyrka)",
+    "rowTotalTax": "Total skatt & avgifter",
+    "rowNet": "Nettolön utbetald",
+    "rowEmployerFee": "Arbetsgivaravgift (31,42 %)",
+    "rowEmployerTotal": "Total arbetsgivarkostnad",
+    "copySummary": "Kopiera sammanfattning",
+    "summaryCopied": "Sammanfattning kopierad.",
+    "copyFailed": "Kunde inte kopiera.",
+    "printBtn": "Skriv ut / Spara A4-PDF",
+    "printToast": "Utskriftsdialog öppnad (kan sparas som A4-PDF).",
+    "disclaimer": "Endast vägledande beräkning — ingen formell skatte- eller juridisk rådgivning. Baserad på Skatteverkets och inkomstskattelagens regler 2025–2026 (under 66 år).",
+    "guideTitle": "Om Lön efter skatt (Sverige)",
+    "guideSec1": "<strong>Så fungerar svensk löneskatt:</strong> Preliminärskatten styrs av din kommunala och regionala skattesats (<strong>kommunalskatt</strong>, riksgenomsnitt 32,38 % år 2026) minus automatiskt <strong>grundavdrag</strong> och <strong>jobbskatteavdrag</strong>.",
+    "guideSec2": "<strong>Statlig inkomstskatt (20 % över skiktgränsen):</strong> Först när din beskattningsbara förvärvsinkomst passerar skiktgränsen (643 000 kr år 2026; 625 800 kr år 2025 — ca 55 033 kr/mån i bruttolön) betalar du 20 % statlig skatt på den överskjutande delen.",
+    "guideSec3": "<strong>100 % lokalt & privat:</strong> Alla beräkningar körs lokalt i din webbläsare i hela ören. Ingen data skickas till någon server.",
+    "guideDisclaimer": "Ansvarsfriskrivning: Endast för preliminär översikt (inkomstår 2025–2026, under 66 år, Skatteverkets regler) — utgör inte formell skatte- eller juridisk rådgivning.",
+    "pastTitle": "Versionshistorik",
+    "pastCurrent": "Aktuell version",
+    "pastHint": "Öppna en fast version i en ny flik med separata inställningar, eller ladda ner HTML-filen. Din aktuella app påverkas inte.",
+    "openPast": "Öppna",
+    "savePast": "Ladda ner",
+    "pastAll": "Visa alla versioner",
+    "pastLoading": "Laddar…",
+    "pastEmpty": "Inga tidigare versioner tillgängliga.",
+    "pastUnavailable": "Anslut till internet och öppna versionshistoriken igen för att försöka på nytt.",
+    "installApple": "I Safari: tryck på Dela → Lägg till på hemskärmen → Lägg till.",
+    "installAndroid": "I Chrome: öppna ⋮-menyn och välj Installera eller Lägg till på startskärmen. Följ anvisningarna.",
+    "download": "Ladda ner offline-HTML",
+    "browserUpdates": "Webbläsaren söker automatiskt efter uppdateringar när du öppnar sidan.",
+    "updates": "För att uppdatera den installerade appen väljer du ”Sök och installera uppdateringar”. Den nya versionen gäller nästa gång du öppnar appen.",
+    "downloadHelp": "Spara aktuell version som en fristående HTML-fil. Det uppdaterar inte hemskärmsappen. Ladda ner på nytt efter uppdatering.",
+    "fixedVersion": "Denna HTML-fil uppdateras aldrig automatiskt, inte ens online. Ladda ner igen för en nyare version.",
+    "author": "TaiOne låter som Taiwan. Om de här små verktygen gör din vardag lite enklare hoppas jag att du också får upp ögonen lite extra för Taiwan.",
+    "feedback": "Rapportera fel / förslag / önskemål",
+    "moreApps": "Fler appar från TaiOne ↗",
+    "moreAppsAria": "Fler appar från TaiOne (öppnas i ny flik)",
+    "checkUpdate": "Sök och installera uppdateringar",
+    "checking": "Söker…",
+    "latest": "Du har redan den senaste versionen.",
+    "updated": "Uppdatering hämtad. Den aktiveras nästa gång du öppnar appen.",
+    "updateFailed": "Uppdateringen misslyckades. Försök igen med internetanslutning."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'sv') return 'sv';
+  if (base === 'en') return 'en';
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Sweden (SE) Net Salary, Kommunalskatt, Grundavdrag, Jobbskatteavdrag & Statlig inkomstskatt engine.
+// All monetary amounts are computed in integer ore (1 SEK = 100 ore) to guarantee zero rounding drift.
+// Statutory basis: Inkomstskattelagen (1999:1229) 63 kap. (Grundavdrag) & 67 kap. 7 § (Jobbskatteavdrag),
+// 65 kap. 5 § (Statlig inkomstskatt 20% above Skiktgrans), and Skatteverket / SCB 2025-2026 rates.
+
+const LAW_META = Object.freeze({
+  region: 'SE',
+  taxYear: '2025-2026',
+  effectiveFrom: '2025-01-01',
+  reviewDue: '2027-01-01',
+  authority: 'Skatteverket (Swedish Tax Agency)',
+  officialUrl: 'https://www.skatteverket.se/'
+});
+
+const YEAR_PARAMS = Object.freeze({
+  '2026': Object.freeze({
+    year: '2026',
+    pbbOre: 5920000,               // Prisbasbelopp 59,200 SEK
+    skiktgransOre: 64300000,       // Taxable earned income threshold 643,000 SEK
+    brytpunktUnder66Ore: 66040000, // Gross salary threshold under 66: 660,400 SEK
+    avgKommunalBps: 3238,          // National avg municipal + regional rate 32.38%
+    defaultBegravningBps10: 292,   // National avg funeral fee 0.292% (tenths of bps)
+    publicServiceCapOre: 118400,   // Max 1,184 SEK/year (1% up to cap)
+    employerFeeBps: 3142,          // Arbetsgivaravgifter 31.42%
+    // 67 kap. 7 § IL Jobbskatteavdrag (under 66, 2026 reinforced schedule)
+    jsa: Object.freeze({
+      c2: 0.3874,
+      b3: 1.813,
+      c3: 0.251,
+      b4: 3.027
+    })
+  }),
+  '2025': Object.freeze({
+    year: '2025',
+    pbbOre: 5880000,               // Prisbasbelopp 58,800 SEK
+    skiktgransOre: 62580000,       // Taxable earned income threshold 625,800 SEK
+    brytpunktUnder66Ore: 64310000, // Gross salary threshold under 66: 643,100 SEK
+    avgKommunalBps: 3241,          // National avg municipal + regional rate 32.41%
+    defaultBegravningBps10: 293,   // National avg funeral fee 0.293% (tenths of bps)
+    publicServiceCapOre: 124900,   // Max 1,249 SEK/year (1% up to cap)
+    employerFeeBps: 3142,          // Arbetsgivaravgifter 31.42%
+    // 67 kap. 7 § IL Jobbskatteavdrag (under 66, 2025 schedule)
+    jsa: Object.freeze({
+      c2: 0.3405,
+      b3: 1.703,
+      c3: 0.228,
+      b4: 2.809
+    })
+  })
+});
+
+const MUNICIPALITIES = Object.freeze([
+  Object.freeze({ id: 'national', kommunalBps2026: 3238, kommunalBps2025: 3241, begravningBps10_2026: 292, begravningBps10_2025: 293 }),
+  Object.freeze({ id: 'stockholm', kommunalBps2026: 3055, kommunalBps2025: 3060, begravningBps10_2026: 70, begravningBps10_2025: 70 }),
+  Object.freeze({ id: 'goteborg', kommunalBps2026: 3260, kommunalBps2025: 3260, begravningBps10_2026: 292, begravningBps10_2025: 293 }),
+  Object.freeze({ id: 'malmo', kommunalBps2026: 3242, kommunalBps2025: 3242, begravningBps10_2026: 292, begravningBps10_2025: 293 }),
+  Object.freeze({ id: 'uppsala', kommunalBps2026: 3285, kommunalBps2025: 3285, begravningBps10_2026: 292, begravningBps10_2025: 293 }),
+  Object.freeze({ id: 'solna', kommunalBps2026: 2970, kommunalBps2025: 2975, begravningBps10_2026: 292, begravningBps10_2025: 293 }),
+  Object.freeze({ id: 'osteraker', kommunalBps2026: 2893, kommunalBps2025: 2898, begravningBps10_2026: 292, begravningBps10_2025: 293 }),
+  Object.freeze({ id: 'dorotea', kommunalBps2026: 3565, kommunalBps2025: 3515, begravningBps10_2026: 292, begravningBps10_2025: 293 })
+]);
+
+const MAX_MONTHLY_ORE = 500000000; // 5,000,000 SEK/month upper bound
+const STATE_TAX_RATE_BPS = 2000;   // 20.00% above Skiktgrans
+const DEFAULT_CHURCH_BPS = 103;    // ~1.03% average Svenska kyrkan fee
+
+function parseUtcDateMs(isoDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim());
+  if (!m) return NaN;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function isLawReviewDue(nowMs = Date.now()) {
+  const dueMs = parseUtcDateMs(LAW_META.reviewDue);
+  if (!Number.isFinite(dueMs)) return false;
+  return Number(nowMs) >= dueMs;
+}
+
+function getYearParams(yearInput) {
+  return String(yearInput) === '2025' ? YEAR_PARAMS['2025'] : YEAR_PARAMS['2026'];
+}
+
+function getMunicipalityPreset(id, yearInput = '2026') {
+  const y = String(yearInput) === '2025' ? '2025' : '2026';
+  const found = MUNICIPALITIES.find(m => m.id === id) || MUNICIPALITIES[0];
+  return {
+    id: found.id,
+    kommunalBps: y === '2025' ? found.kommunalBps2025 : found.kommunalBps2026,
+    begravningBps10: y === '2025' ? found.begravningBps10_2025 : found.begravningBps10_2026
+  };
+}
+
+function clampOre(val, fallback = 0, maxOre = MAX_MONTHLY_ORE * 12) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(maxOre, Math.max(0, Math.round(n)));
+}
+
+function clampBps(val, minBps, maxBps, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(maxBps, Math.max(minBps, Math.round(n)));
+}
+
+// Per 63 kap. 2-3 § IL: Grundavdrag rounds up to nearest 100 SEK (10,000 ore), capped at taxable income.
+function calculateGrundavdragOre(annualEarningsOre, yearInput = '2026') {
+  const income = clampOre(annualEarningsOre, 0);
+  if (income <= 0) return 0;
+  const pbb = getYearParams(yearInput).pbbOre;
+  const t1 = Math.round(0.423 * pbb);
+  const t2 = Math.round(1.49 * pbb);
+  const t3 = Math.round(2.72 * pbb);
+  const t4 = Math.round(3.10 * pbb);
+  const floor = Math.round(0.293 * pbb);
+
+  let raw;
+  if (income <= t1) {
+    return income;
+  } else if (income <= t2) {
+    raw = t1;
+  } else if (income <= t3) {
+    raw = t1 + Math.round(0.20 * (income - t2));
+  } else if (income <= t4) {
+    raw = Math.round(0.67 * pbb);
+  } else {
+    raw = Math.max(floor, Math.round(0.67 * pbb) - Math.round(0.10 * (income - t4)));
+  }
+
+  // Round up to nearest 100 SEK (10,000 ore), never exceeding earned income.
+  const roundedUp100Sek = Math.ceil(raw / 10000) * 10000;
+  return Math.min(income, roundedUp100Sek);
+}
+
+// Per 67 kap. 7 § IL: Earned income tax credit (Jobbskatteavdrag) for under-66 taxpayers.
+function calculateJobbskatteavdragOre(annualWorkOre, grundavdragOre, kommunalBps, yearInput = '2026') {
+  const ai = clampOre(annualWorkOre, 0);
+  if (ai <= 0) return 0;
+  const params = getYearParams(yearInput);
+  const pbb = params.pbbOre;
+  const { c2, b3, c3, b4 } = params.jsa;
+  const rate = clampBps(kommunalBps, 0, 5000, params.avgKommunalBps) / 10000;
+
+  const k1 = Math.round(0.91 * pbb);
+  const k2 = Math.round(3.24 * pbb);
+  const k3 = Math.round(8.08 * pbb);
+
+  let base;
+  if (ai <= k1) {
+    base = ai - grundavdragOre;
+  } else if (ai <= k2) {
+    base = k1 + Math.round(c2 * (ai - k1)) - grundavdragOre;
+  } else if (ai <= k3) {
+    base = Math.round(b3 * pbb) + Math.round(c3 * (ai - k2)) - grundavdragOre;
+  } else {
+    base = Math.round(b4 * pbb) - grundavdragOre;
+  }
+
+  if (base <= 0) return 0;
+  const rawCredit = Math.round(base * rate);
+  const taxableAfterGrund = Math.max(0, ai - grundavdragOre);
+  const maxMunicipalTax = Math.round(taxableAfterGrund * rate);
+  return Math.min(maxMunicipalTax, Math.max(0, rawCredit));
+}
+
+function splitAnnualToMonthlyOre(annualOre) {
+  return Math.round(annualOre / 12);
+}
+
+function calculateAnnualFromGross(annualCashGrossOre, options = {}) {
+  const params = getYearParams(options.taxYear);
+  const cashGrossAnnual = clampOre(annualCashGrossOre, 0);
+  const kommunalBps = clampBps(options.kommunalBps, 2000, 4500, params.avgKommunalBps);
+  const begravningBps10 = clampBps(options.begravningBps10, 0, 1500, params.defaultBegravningBps10);
+  const churchEnabled = Boolean(options.churchEnabled);
+  const churchBps = churchEnabled ? clampBps(options.churchBps, 0, 300, DEFAULT_CHURCH_BPS) : 0;
+  const lonevaxlingAnnual = Math.min(cashGrossAnnual, clampOre(options.lonevaxlingMonthlyOre, 0, MAX_MONTHLY_ORE) * 12);
+  const formansvardeAnnual = clampOre(options.formansvardeMonthlyOre, 0, MAX_MONTHLY_ORE) * 12;
+
+  const cashAfterSacrificeAnnual = cashGrossAnnual - lonevaxlingAnnual;
+  const taxableGrossAnnual = cashAfterSacrificeAnnual + formansvardeAnnual;
+
+  // Taxed income (Fastställd förvärvsinkomst) rounded down to nearest 100 SEK for tax base when standard,
+  // kept in integer ore with conservation across components.
+  const grundavdragAnnual = calculateGrundavdragOre(taxableGrossAnnual, params.year);
+  const beskattningsbarAnnual = Math.max(0, taxableGrossAnnual - grundavdragAnnual);
+
+  const kommunalGrossAnnual = Math.round((beskattningsbarAnnual * kommunalBps) / 10000);
+  const jobbskatteavdragAnnual = calculateJobbskatteavdragOre(taxableGrossAnnual, grundavdragAnnual, kommunalBps, params.year);
+  const kommunalNetAnnual = Math.max(0, kommunalGrossAnnual - jobbskatteavdragAnnual);
+
+  const taxableAboveSkiktAnnual = Math.max(0, beskattningsbarAnnual - params.skiktgransOre);
+  const statligAnnual = Math.round((taxableAboveSkiktAnnual * STATE_TAX_RATE_BPS) / 10000);
+
+  const publicServiceAnnual = Math.min(
+    params.publicServiceCapOre,
+    Math.round(beskattningsbarAnnual * 0.01)
+  );
+  const begravningAnnual = Math.round((beskattningsbarAnnual * begravningBps10) / 100000);
+  const kyrkaAnnual = churchEnabled ? Math.round((beskattningsbarAnnual * churchBps) / 10000) : 0;
+
+  const totalTaxAnnual = kommunalNetAnnual + statligAnnual + publicServiceAnnual + begravningAnnual + kyrkaAnnual;
+  const netCashAnnual = Math.max(0, cashAfterSacrificeAnnual - totalTaxAnnual);
+
+  // Monthly figures with exact conservation:
+  // monthlyNetCash = monthlyCashAfterSacrifice - monthlyTotalTax (zero rounding drift!)
+  const cashGrossMonthly = splitAnnualToMonthlyOre(cashGrossAnnual);
+  const lonevaxlingMonthly = splitAnnualToMonthlyOre(lonevaxlingAnnual);
+  const cashAfterSacrificeMonthly = cashGrossMonthly - lonevaxlingMonthly;
+
+  const kommunalNetMonthly = splitAnnualToMonthlyOre(kommunalNetAnnual);
+  const statligMonthly = splitAnnualToMonthlyOre(statligAnnual);
+  const publicServiceMonthly = splitAnnualToMonthlyOre(publicServiceAnnual);
+  const begravningMonthly = splitAnnualToMonthlyOre(begravningAnnual);
+  const kyrkaMonthly = splitAnnualToMonthlyOre(kyrkaAnnual);
+  const totalTaxMonthly = kommunalNetMonthly + statligMonthly + publicServiceMonthly + begravningMonthly + kyrkaMonthly;
+  const netCashMonthly = Math.max(0, cashAfterSacrificeMonthly - totalTaxMonthly);
+
+  const employerFeeAnnual = Math.round((taxableGrossAnnual * params.employerFeeBps) / 10000);
+  const employerTotalAnnual = taxableGrossAnnual + employerFeeAnnual;
+
+  const effectiveTaxPct = cashAfterSacrificeAnnual > 0
+    ? (totalTaxAnnual / cashAfterSacrificeAnnual) * 100
+    : 0;
+
+  const aboveSkiktgrans = beskattningsbarAnnual > params.skiktgransOre;
+  const marginalRatePct = (kommunalBps / 100) +
+    (aboveSkiktgrans ? 20 : 0) +
+    (begravningBps10 / 1000) +
+    (churchEnabled ? churchBps / 100 : 0);
+
+  return {
+    taxYear: params.year,
+    params,
+    kommunalBps,
+    begravningBps10,
+    churchEnabled,
+    churchBps,
+    aboveSkiktgrans,
+    skiktgransAnnualOre: params.skiktgransOre,
+    brytpunktMonthlyOre: Math.round(params.brytpunktUnder66Ore / 12),
+    distanceToBrytpunktAnnualOre: params.brytpunktUnder66Ore - taxableGrossAnnual,
+    distanceToSkiktAnnualOre: params.skiktgransOre - beskattningsbarAnnual,
+    effectiveTaxPct,
+    marginalRatePct,
+    annual: {
+      cashGrossOre: cashGrossAnnual,
+      lonevaxlingOre: lonevaxlingAnnual,
+      formansvardeOre: formansvardeAnnual,
+      cashAfterSacrificeOre: cashAfterSacrificeAnnual,
+      taxableGrossOre: taxableGrossAnnual,
+      grundavdragOre: grundavdragAnnual,
+      beskattningsbarOre: beskattningsbarAnnual,
+      kommunalGrossOre: kommunalGrossAnnual,
+      jobbskatteavdragOre: jobbskatteavdragAnnual,
+      kommunalNetOre: kommunalNetAnnual,
+      statligOre: statligAnnual,
+      publicServiceOre: publicServiceAnnual,
+      begravningOre: begravningAnnual,
+      kyrkaOre: kyrkaAnnual,
+      feesTotalOre: publicServiceAnnual + begravningAnnual + kyrkaAnnual,
+      totalTaxOre: totalTaxAnnual,
+      netCashOre: netCashAnnual,
+      employerFeeOre: employerFeeAnnual,
+      employerTotalOre: employerTotalAnnual
+    },
+    monthly: {
+      cashGrossOre: cashGrossMonthly,
+      lonevaxlingOre: lonevaxlingMonthly,
+      formansvardeOre: splitAnnualToMonthlyOre(formansvardeAnnual),
+      cashAfterSacrificeOre: cashAfterSacrificeMonthly,
+      grundavdragOre: splitAnnualToMonthlyOre(grundavdragAnnual),
+      kommunalGrossOre: splitAnnualToMonthlyOre(kommunalGrossAnnual),
+      jobbskatteavdragOre: splitAnnualToMonthlyOre(jobbskatteavdragAnnual),
+      kommunalNetOre: kommunalNetMonthly,
+      statligOre: statligMonthly,
+      publicServiceOre: publicServiceMonthly,
+      begravningOre: begravningMonthly,
+      kyrkaOre: kyrkaMonthly,
+      feesTotalOre: publicServiceMonthly + begravningMonthly + kyrkaMonthly,
+      totalTaxOre: totalTaxMonthly,
+      netCashOre: netCashMonthly,
+      employerFeeOre: splitAnnualToMonthlyOre(employerFeeAnnual),
+      employerTotalOre: splitAnnualToMonthlyOre(employerTotalAnnual)
+    }
+  };
+}
+
+// Monotonic binary search in integer ore to find Gross Annual that yields target Net Monthly/Annual.
+function solveGrossForTargetNet(targetNetMonthlyOre, options = {}) {
+  const targetNetMonthly = clampOre(targetNetMonthlyOre, 0, MAX_MONTHLY_ORE);
+  if (targetNetMonthly === 0) {
+    return calculateAnnualFromGross(0, options);
+  }
+  const targetAnnualNet = targetNetMonthly * 12;
+  let lo = targetAnnualNet;
+  let hi = Math.max(targetAnnualNet * 3, 240000000);
+  const maxBound = MAX_MONTHLY_ORE * 12;
+  if (hi > maxBound) hi = maxBound;
+
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const res = calculateAnnualFromGross(mid, options);
+    if (res.annual.netCashOre < targetAnnualNet) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  // Snap gross to clean whole SEK (100 ore) if it remains within <= 50 ore of target monthly net.
+  const snappedGross = Math.round(lo / 100) * 100;
+  return calculateAnnualFromGross(snappedGross, options);
+}
+
+function evaluateSalary(input = {}) {
+  const mode = ['monthlyGross', 'annualGross', 'targetNet'].includes(input.mode) ? input.mode : 'monthlyGross';
+  const amountOre = clampOre(input.amountOre, 4500000, MAX_MONTHLY_ORE * 12);
+  const opts = {
+    taxYear: input.taxYear === '2025' ? '2025' : '2026',
+    kommunalBps: input.kommunalBps,
+    begravningBps10: input.begravningBps10,
+    churchEnabled: Boolean(input.churchEnabled),
+    churchBps: input.churchBps,
+    lonevaxlingMonthlyOre: input.lonevaxlingMonthlyOre,
+    formansvardeMonthlyOre: input.formansvardeMonthlyOre
+  };
+
+  if (mode === 'targetNet') {
+    const monthlyTarget = Math.min(MAX_MONTHLY_ORE, amountOre);
+    return { mode, result: solveGrossForTargetNet(monthlyTarget, opts) };
+  }
+  const annualGross = mode === 'annualGross'
+    ? amountOre
+    : Math.min(MAX_MONTHLY_ORE, amountOre) * 12;
+  return { mode, result: calculateAnnualFromGross(annualGross, opts) };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    YEAR_PARAMS,
+    MUNICIPALITIES,
+    MAX_MONTHLY_ORE,
+    STATE_TAX_RATE_BPS,
+    DEFAULT_CHURCH_BPS,
+    parseUtcDateMs,
+    isLawReviewDue,
+    getYearParams,
+    getMunicipalityPreset,
+    clampOre,
+    calculateGrundavdragOre,
+    calculateJobbskatteavdragOre,
+    calculateAnnualFromGross,
+    solveGrossForTargetNet,
+    evaluateSalary
+  };
+}
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const STORAGE_KEY = 'se-lone-netto.state.v1';
+  const LANG_KEY = 'se-lone-netto.language';
+  const DEFAULT_SALARY_ORE = 4500000; // 45,000 SEK/month
+
+  const languageSelect = el('language');
+  const dialog = document.querySelector('dialog');
+  const toastEl = el('toast');
+  let toastTimer = 0;
+
+  function showToast(message, undoFn = null, undoLabel = 'Undo', durationMs = 2600) {
+    if (!toastEl) return;
+    clearTimeout(toastTimer);
+    toastEl.replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = String(message ?? '');
+    toastEl.append(span);
+    if (typeof undoFn === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-undo';
+      btn.textContent = undoLabel;
+      btn.onclick = () => {
+        hideToast();
+        undoFn();
+      };
+      toastEl.append(btn);
+    }
+    if (typeof toastEl.showPopover === 'function') {
+      try { if (toastEl.matches(':popover-open')) toastEl.hidePopover(); } catch {}
+      try { toastEl.showPopover(); } catch {}
+    }
+    toastEl.classList.add('show');
+    toastTimer = setTimeout(hideToast, undoFn ? 4200 : durationMs);
+  }
+
+  function hideToast() {
+    if (!toastEl) return;
+    clearTimeout(toastTimer);
+    toastEl.classList.remove('show');
+    if (typeof toastEl.hidePopover === 'function') {
+      try { if (toastEl.matches(':popover-open')) toastEl.hidePopover(); } catch {}
+    }
+  }
+
+  function defaultState() {
+    return {
+      taxYear: '2026',
+      mode: 'monthlyGross',
+      amountOre: DEFAULT_SALARY_ORE,
+      municipalityId: 'national',
+      kommunalBps: 3238,
+      begravningBps10: 292,
+      churchEnabled: false,
+      churchBps: 103,
+      lonevaxlingMonthlyOre: 0,
+      formansvardeMonthlyOre: 0,
+      showEmployer: false,
+      activeTab: 'calc'
+    };
+  }
+
+  function loadState() {
+    const base = defaultState();
+    try {
+      const raw = localStorage.getItem('archive:se-lone-netto:v001:' + STORAGE_KEY);
+      if (!raw) return base;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return base;
+      return {
+        ...base,
+        taxYear: parsed.taxYear === '2025' ? '2025' : '2026',
+        mode: ['monthlyGross', 'annualGross', 'targetNet'].includes(parsed.mode) ? parsed.mode : 'monthlyGross',
+        amountOre: clampOre(parsed.amountOre, DEFAULT_SALARY_ORE, MAX_MONTHLY_ORE * 12),
+        municipalityId: typeof parsed.municipalityId === 'string' ? parsed.municipalityId : 'national',
+        kommunalBps: clampBps(parsed.kommunalBps, 2000, 4500, 3238),
+        begravningBps10: clampBps(parsed.begravningBps10, 0, 1500, 292),
+        churchEnabled: Boolean(parsed.churchEnabled),
+        churchBps: clampBps(parsed.churchBps, 0, 300, 103),
+        lonevaxlingMonthlyOre: clampOre(parsed.lonevaxlingMonthlyOre, 0, MAX_MONTHLY_ORE),
+        formansvardeMonthlyOre: clampOre(parsed.formansvardeMonthlyOre, 0, MAX_MONTHLY_ORE),
+        showEmployer: Boolean(parsed.showEmployer),
+        activeTab: parsed.activeTab === 'breakdown' ? 'breakdown' : 'calc'
+      };
+    } catch {
+      return base;
+    }
+  }
+
+  let state = loadState();
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem('archive:se-lone-netto:v001:' + LANG_KEY)); } catch {}
+
+  function saveState() {
+    try { localStorage.setItem('archive:se-lone-netto:v001:' + STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function currentText() {
+    return messages[currentLang()] || messages.en;
+  }
+
+  function formatSek(ore, lang = currentLang()) {
+    const sek = Math.round(ore / 100);
+    try {
+      return new Intl.NumberFormat(lang === 'sv' ? 'sv-SE' : 'en-SE', {
+        maximumFractionDigits: 0
+      }).format(sek) + ' kr';
+    } catch {
+      return String(sek).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' kr';
+    }
+  }
+
+  function formatPct(pct, decimals = 1, lang = currentLang()) {
+    const fixed = Number(pct).toFixed(decimals);
+    return (lang === 'sv' ? fixed.replace('.', ',') : fixed) + ' %';
+  }
+
+  function parseAmountSekToOre(raw) {
+    const cleaned = String(raw ?? '').replace(/[\s\u00A0krKR]/g, '').replace(',', '.');
+    if (!cleaned) return 0;
+    const val = Number.parseFloat(cleaned);
+    if (!Number.isFinite(val) || val < 0) return 0;
+    return clampOre(Math.round(val * 100), 0, MAX_MONTHLY_ORE * 12);
+  }
+
+  function parsePercentToBps(raw, minBps, maxBps, fallback, scale = 100) {
+    const cleaned = String(raw ?? '').replace(/[%\s]/g, '').replace(',', '.');
+    const val = Number.parseFloat(cleaned);
+    if (!Number.isFinite(val)) return fallback;
+    return clampBps(Math.round(val * scale), minBps, maxBps, fallback);
+  }
+
+  // Initialize language selector inside Help dialog.
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    languageSelect.add(new Option(text.name, code));
+  }
+
+  const MUNI_LABEL_KEYS = {
+    national: 'muniNational',
+    stockholm: 'muniStockholm',
+    goteborg: 'muniGoteborg',
+    malmo: 'muniMalmo',
+    uppsala: 'muniUppsala',
+    solna: 'muniSolna',
+    osteraker: 'muniOsteraker',
+    dorotea: 'muniDorotea',
+    custom: 'muniCustom'
+  };
+
+  function populateMunicipalities(t) {
+    const select = el('municipality');
+    const prev = state.municipalityId;
+    select.replaceChildren();
+    for (const [id, key] of Object.entries(MUNI_LABEL_KEYS)) {
+      let label = t[key];
+      if (id !== 'custom') {
+        const preset = getMunicipalityPreset(id, state.taxYear);
+        const pct = (preset.kommunalBps / 100).toFixed(2);
+        const pctText = currentLang() === 'sv' ? pct.replace('.', ',') : pct;
+        label = `${label} (${pctText}%)`;
+      }
+      select.add(new Option(label, id));
+    }
+    select.value = Object.hasOwn(MUNI_LABEL_KEYS, prev) ? prev : 'national';
+  }
+
+  function syncInputsFromState() {
+    el('year2026').classList.toggle('is-selected', state.taxYear === '2026');
+    el('year2025').classList.toggle('is-selected', state.taxYear === '2025');
+    el('modeMonthlyGross').classList.toggle('is-selected', state.mode === 'monthlyGross');
+    el('modeAnnualGross').classList.toggle('is-selected', state.mode === 'annualGross');
+    el('modeTargetNet').classList.toggle('is-selected', state.mode === 'targetNet');
+
+    el('salaryInput').value = String(Math.round(state.amountOre / 100));
+    el('municipalRate').value = (state.kommunalBps / 100).toFixed(2);
+    el('churchToggle').checked = state.churchEnabled;
+    el('churchRate').value = (state.churchBps / 100).toFixed(2);
+    el('churchRate').disabled = !state.churchEnabled;
+    el('begravningRate').value = (state.begravningBps10 / 1000).toFixed(3);
+    el('lonevaxlingInput').value = String(Math.round(state.lonevaxlingMonthlyOre / 100));
+    el('formanInput').value = String(Math.round(state.formansvardeMonthlyOre / 100));
+    el('employerToggle').checked = state.showEmployer;
+    el('municipality').value = Object.hasOwn(MUNI_LABEL_KEYS, state.municipalityId) ? state.municipalityId : 'custom';
+
+    const presetMap = { preset35k: 3500000, preset45k: 4500000, preset55k: 5500000, preset70k: 7000000 };
+    for (const [id, ore] of Object.entries(presetMap)) {
+      el(id).classList.toggle('is-selected', state.mode === 'monthlyGross' && state.amountOre === ore);
+    }
+  }
+
+  function setTab(tab) {
+    state.activeTab = tab === 'breakdown' ? 'breakdown' : 'calc';
+    const isCalc = state.activeTab === 'calc';
+    el('tabCalc').setAttribute('aria-selected', String(isCalc));
+    el('tabBreakdown').setAttribute('aria-selected', String(!isCalc));
+    el('panelCalc').classList.toggle('is-active', isCalc);
+    el('panelBreakdown').classList.toggle('is-active', !isCalc);
+    saveState();
+  }
+
+  function render() {
+    const lang = currentLang();
+    const t = currentText();
+    const { result } = evaluateSalary(state);
+    const { monthly: m, annual: y } = result;
+
+    // Salary label depends on mode
+    const labelKey = state.mode === 'annualGross'
+      ? 'salaryLabelAnnual'
+      : state.mode === 'targetNet'
+        ? 'salaryLabelTargetNet'
+        : 'salaryLabelMonthly';
+    el('salaryLabel').dataset.text = labelKey;
+    el('salaryLabel').textContent = t[labelKey];
+
+    // Check LAW_META.reviewDue (R130): show low-key yellow banner if expired while keeping tool open.
+    const lawBanner = el('lawNoticeBanner');
+    if (isLawReviewDue()) {
+      lawBanner.hidden = false;
+      lawBanner.textContent = t.lawReviewBanner.replace('{taxYear}', LAW_META.taxYear);
+    } else {
+      lawBanner.hidden = true;
+    }
+
+    // Hero KPIs
+    el('netMonthly').textContent = formatSek(m.netCashOre, lang);
+    el('mobileNetOut').textContent = formatSek(m.netCashOre, lang);
+    el('mobileNetSub').textContent = `${formatPct(result.effectiveTaxPct, 1, lang)} →`;
+    el('grossMonthlyOut').textContent = formatSek(m.cashGrossOre, lang);
+    el('netAnnualOut').textContent = formatSek(y.netCashOre, lang);
+    el('effectiveTaxOut').textContent = formatPct(result.effectiveTaxPct, 1, lang);
+    el('marginalTaxOut').textContent = formatPct(result.marginalRatePct, 1, lang);
+
+    // Split bar percentages
+    const denom = Math.max(1, y.cashAfterSacrificeOre);
+    const netPct = Math.max(0, Math.min(100, (y.netCashOre / denom) * 100));
+    const muniPct = Math.max(0, Math.min(100, (y.kommunalNetOre / denom) * 100));
+    const statePct = Math.max(0, Math.min(100, (y.statligOre / denom) * 100));
+    const feesPct = Math.max(0, 100 - netPct - muniPct - statePct);
+
+    el('barNet').style.width = netPct.toFixed(2) + '%';
+    el('barMuni').style.width = muniPct.toFixed(2) + '%';
+    el('barState').style.width = statePct.toFixed(2) + '%';
+    el('barFees').style.width = feesPct.toFixed(2) + '%';
+
+    el('pctNetOut').textContent = Math.round(netPct) + '%';
+    el('pctMuniOut').textContent = Math.round(muniPct) + '%';
+    el('pctStateOut').textContent = Math.round(statePct) + '%';
+    el('pctFeesOut').textContent = Math.round(feesPct) + '%';
+
+    // Skiktgräns progress meter
+    const skiktRatio = y.beskattningsbarOre > 0
+      ? Math.min(100, (y.beskattningsbarOre / result.skiktgransAnnualOre) * 100)
+      : 0;
+    const skiktFill = el('skiktFill');
+    skiktFill.style.width = skiktRatio.toFixed(1) + '%';
+    skiktFill.classList.toggle('is-warn', result.aboveSkiktgrans);
+
+    const skiktBadge = el('skiktBadge');
+    skiktBadge.classList.toggle('is-ok', !result.aboveSkiktgrans);
+    skiktBadge.classList.toggle('is-warn', result.aboveSkiktgrans);
+    skiktBadge.textContent = result.aboveSkiktgrans ? t.skiktAbove : t.skiktBelow;
+
+    if (result.aboveSkiktgrans) {
+      const excess = y.beskattningsbarOre - result.skiktgransAnnualOre;
+      el('skiktDesc').textContent = t.skiktAboveDesc
+        .replace('{excess}', formatSek(excess, lang))
+        .replace('{skikt}', formatSek(result.skiktgransAnnualOre, lang));
+    } else {
+      const annualRoom = Math.max(0, result.distanceToBrytpunktAnnualOre);
+      const monthlyRoom = Math.round(annualRoom / 12);
+      el('skiktDesc').textContent = t.skiktBelowDesc
+        .replace('{room}', formatSek(monthlyRoom, lang))
+        .replace('{annual}', formatSek(annualRoom, lang))
+        .replace('{brytpunkt}', formatSek(result.brytpunktMonthlyOre, lang));
+    }
+
+    // Breakdown table
+    el('printYearMeta').textContent = `SE · ${result.taxYear} · ${(result.kommunalBps / 100).toFixed(2)}%`;
+    el('mGross').textContent = formatSek(m.cashGrossOre, lang);
+    el('yGross').textContent = formatSek(y.cashGrossOre, lang);
+
+    el('rowLonevaxling').hidden = y.lonevaxlingOre <= 0;
+    el('mLonevaxling').textContent = '−' + formatSek(m.lonevaxlingOre, lang);
+    el('yLonevaxling').textContent = '−' + formatSek(y.lonevaxlingOre, lang);
+
+    el('rowForman').hidden = y.formansvardeOre <= 0;
+    el('mForman').textContent = '+' + formatSek(m.formansvardeOre, lang);
+    el('yForman').textContent = '+' + formatSek(y.formansvardeOre, lang);
+
+    el('mGrund').textContent = formatSek(m.grundavdragOre, lang);
+    el('yGrund').textContent = formatSek(y.grundavdragOre, lang);
+
+    el('mKommunalGross').textContent = formatSek(m.kommunalGrossOre, lang);
+    el('yKommunalGross').textContent = formatSek(y.kommunalGrossOre, lang);
+
+    el('mJsa').textContent = '−' + formatSek(m.jobbskatteavdragOre, lang);
+    el('yJsa').textContent = '−' + formatSek(y.jobbskatteavdragOre, lang);
+
+    el('mStatlig').textContent = formatSek(m.statligOre, lang);
+    el('yStatlig').textContent = formatSek(y.statligOre, lang);
+
+    el('mFees').textContent = formatSek(m.feesTotalOre, lang);
+    el('yFees').textContent = formatSek(y.feesTotalOre, lang);
+
+    el('mTotalTax').textContent = formatSek(m.totalTaxOre, lang);
+    el('yTotalTax').textContent = formatSek(y.totalTaxOre, lang);
+
+    el('mNet').textContent = formatSek(m.netCashOre, lang);
+    el('yNet').textContent = formatSek(y.netCashOre, lang);
+
+    el('rowEmployerFee').hidden = !state.showEmployer;
+    el('rowEmployerTotal').hidden = !state.showEmployer;
+    el('mEmpFee').textContent = formatSek(m.employerFeeOre, lang);
+    el('yEmpFee').textContent = formatSek(y.employerFeeOre, lang);
+    el('mEmpTotal').textContent = formatSek(m.employerTotalOre, lang);
+    el('yEmpTotal').textContent = formatSek(y.employerTotalOre, lang);
+
+    lastRenderedResult = result;
+  }
+
+  let lastRenderedResult = null;
+
+  function translate() {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    document.documentElement.lang = code;
+    document.documentElement.dir = 'ltr';
+    languageSelect.options[0].textContent = t.auto;
+    languageSelect.value = choice || 'auto';
+
+    for (const id of ['language', 'help', 'close']) {
+      el(id).setAttribute('aria-label', t[id]);
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key] !== undefined) node.textContent = t[key];
+    }
+    // Safe structured formatting for guide sections (author-controlled static strings).
+    el('guideSec1').innerHTML = t.guideSec1;
+    el('guideSec2').innerHTML = t.guideSec2;
+    el('guideSec3').innerHTML = t.guideSec3;
+
+    populateMunicipalities(t);
+
+    const moreApps = el('moreApps');
+    if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'se-lone-netto', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+    render();
+  }
+
+  // Event wiring
+  el('version').textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
+
+  languageSelect.onchange = () => {
+    choice = matchLanguage(languageSelect.value);
+    try {
+      if (choice) localStorage.setItem('archive:se-lone-netto:v001:' + LANG_KEY, choice);
+      else localStorage.removeItem('archive:se-lone-netto:v001:' + LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+  el('help').onclick = () => dialog.showModal();
+  el('mobileNetJump').onclick = () => setTab('breakdown');
+  el('tabCalc').onclick = () => setTab('calc');
+  el('tabBreakdown').onclick = () => setTab('breakdown');
+
+  function setYear(year) {
+    state.taxYear = year;
+    if (state.municipalityId !== 'custom') {
+      const preset = getMunicipalityPreset(state.municipalityId, year);
+      state.kommunalBps = preset.kommunalBps;
+      state.begravningBps10 = preset.begravningBps10;
+    }
+    syncInputsFromState();
+    populateMunicipalities(currentText());
+    saveState();
+    render();
+  }
+  el('year2026').onclick = () => setYear('2026');
+  el('year2025').onclick = () => setYear('2025');
+
+  function setMode(mode) {
+    if (state.mode === mode) return;
+    if (mode === 'annualGross' && state.mode !== 'annualGross') {
+      state.amountOre = clampOre(state.amountOre * 12, DEFAULT_SALARY_ORE * 12, MAX_MONTHLY_ORE * 12);
+    } else if (state.mode === 'annualGross' && mode !== 'annualGross') {
+      state.amountOre = clampOre(Math.round(state.amountOre / 12), DEFAULT_SALARY_ORE, MAX_MONTHLY_ORE);
+    }
+    state.mode = mode;
+    syncInputsFromState();
+    populateMunicipalities(currentText());
+    saveState();
+    render();
+  }
+  el('modeMonthlyGross').onclick = () => setMode('monthlyGross');
+  el('modeAnnualGross').onclick = () => setMode('annualGross');
+  el('modeTargetNet').onclick = () => setMode('targetNet');
+
+  el('salaryInput').oninput = () => {
+    const rawOre = parseAmountSekToOre(el('salaryInput').value);
+    const maxAllowed = state.mode === 'annualGross' ? MAX_MONTHLY_ORE * 12 : MAX_MONTHLY_ORE;
+    state.amountOre = Math.min(maxAllowed, rawOre);
+    const presetMap = { preset35k: 3500000, preset45k: 4500000, preset55k: 5500000, preset70k: 7000000 };
+    for (const [id, ore] of Object.entries(presetMap)) {
+      el(id).classList.toggle('is-selected', state.mode === 'monthlyGross' && state.amountOre === ore);
+    }
+    saveState();
+    render();
+  };
+
+  for (const [id, sek] of [['preset35k', 35000], ['preset45k', 45000], ['preset55k', 55000], ['preset70k', 70000]]) {
+    el(id).onclick = () => {
+      state.mode = 'monthlyGross';
+      state.amountOre = sek * 100;
+      syncInputsFromState();
+      saveState();
+      render();
+    };
+  }
+
+  el('municipality').onchange = () => {
+    const id = el('municipality').value;
+    state.municipalityId = id;
+    if (id !== 'custom') {
+      const preset = getMunicipalityPreset(id, state.taxYear);
+      state.kommunalBps = preset.kommunalBps;
+      state.begravningBps10 = preset.begravningBps10;
+      el('municipalRate').value = (state.kommunalBps / 100).toFixed(2);
+      el('begravningRate').value = (state.begravningBps10 / 1000).toFixed(3);
+    }
+    saveState();
+    render();
+  };
+
+  el('municipalRate').oninput = () => {
+    state.kommunalBps = parsePercentToBps(el('municipalRate').value, 2000, 4500, state.kommunalBps, 100);
+    state.municipalityId = 'custom';
+    el('municipality').value = 'custom';
+    saveState();
+    render();
+  };
+
+  el('churchToggle').onchange = () => {
+    state.churchEnabled = el('churchToggle').checked;
+    el('churchRate').disabled = !state.churchEnabled;
+    saveState();
+    render();
+  };
+
+  el('churchRate').oninput = () => {
+    state.churchBps = parsePercentToBps(el('churchRate').value, 0, 300, state.churchBps, 100);
+    saveState();
+    render();
+  };
+
+  el('begravningRate').oninput = () => {
+    state.begravningBps10 = parsePercentToBps(el('begravningRate').value, 0, 1500, state.begravningBps10, 1000);
+    saveState();
+    render();
+  };
+
+  el('lonevaxlingInput').oninput = () => {
+    state.lonevaxlingMonthlyOre = Math.min(MAX_MONTHLY_ORE, parseAmountSekToOre(el('lonevaxlingInput').value));
+    saveState();
+    render();
+  };
+
+  el('formanInput').oninput = () => {
+    state.formansvardeMonthlyOre = Math.min(MAX_MONTHLY_ORE, parseAmountSekToOre(el('formanInput').value));
+    saveState();
+    render();
+  };
+
+  el('employerToggle').onchange = () => {
+    state.showEmployer = el('employerToggle').checked;
+    saveState();
+    render();
+  };
+
+  el('sampleHighBtn').onclick = () => {
+    const prev = { ...state };
+    const t = currentText();
+    state.taxYear = '2026';
+    state.mode = 'monthlyGross';
+    state.amountOre = 6800000;
+    state.municipalityId = 'stockholm';
+    const preset = getMunicipalityPreset('stockholm', '2026');
+    state.kommunalBps = preset.kommunalBps;
+    state.begravningBps10 = preset.begravningBps10;
+    state.lonevaxlingMonthlyOre = 0;
+    state.formansvardeMonthlyOre = 0;
+    syncInputsFromState();
+    saveState();
+    render();
+    showToast(t.sampleLoaded, () => {
+      state = prev;
+      syncInputsFromState();
+      saveState();
+      render();
+      showToast(t.restored);
+    }, t.undo);
+  };
+
+  el('resetBtn').onclick = () => {
+    const prev = { ...state };
+    const t = currentText();
+    state = defaultState();
+    syncInputsFromState();
+    saveState();
+    render();
+    showToast(t.resetToast, () => {
+      state = prev;
+      syncInputsFromState();
+      saveState();
+      render();
+      showToast(t.restored);
+    }, t.undo);
+  };
+
+  async function copyText(str) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(str);
+        return true;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = str;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  el('copySummaryBtn').onclick = async () => {
+    const t = currentText();
+    const lang = currentLang();
+    const r = lastRenderedResult || evaluateSalary(state).result;
+    const summary = [
+      `${t.appTitle} (${r.taxYear}, ${(r.kommunalBps / 100).toFixed(2)}%)`,
+      `${t.rowGross}: ${formatSek(r.monthly.cashGrossOre, lang)} / mo (${formatSek(r.annual.cashGrossOre, lang)} / yr)`,
+      `${t.rowTotalTax}: ${formatSek(r.monthly.totalTaxOre, lang)} / mo (${formatPct(r.effectiveTaxPct, 1, lang)})`,
+      `${t.rowNet}: ${formatSek(r.monthly.netCashOre, lang)} / mo (${formatSek(r.annual.netCashOre, lang)} / yr)`
+    ].join('\n');
+    const ok = await copyText(summary);
+    showToast(ok ? t.summaryCopied : t.copyFailed);
+  };
+
+  el('printBtn').onclick = () => {
+    const t = currentText();
+    showToast(t.printToast);
+    if (typeof window.print === 'function') window.print();
+  };
+
+  const shareBtn = el('share');
+  if (shareBtn) {
+    shareBtn.onclick = async () => {
+      const t = currentText();
+      const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+      const title = document.title;
+      const summary = url ? `${t.shareSummary}\n${url}` : t.shareSummary;
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(url ? { title, text: t.shareSummary, url } : { title, text: t.shareSummary });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const ok = await copyText(summary);
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    };
+  }
+
+  syncInputsFromState();
+  setTab(state.activeTab);
+  translate();
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'se-lone-netto-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

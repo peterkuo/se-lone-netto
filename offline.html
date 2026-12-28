@@ -843,6 +843,12 @@ footer a, #versions summary { color: var(--accent); cursor: pointer; }
   .card { border-color: #c9cdd2; break-inside: avoid; margin-bottom: 10pt; }
   .split-bar, .skikt-track { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+body.amount-blocked :is(#mobileNetJump,#panelBreakdown) { display: none !important }
+.amount-error { font-size: .9rem; line-height: 1.45; background: #fff1d5; color: #733607; padding: 8px 10px; border-radius: 8px; overflow-wrap: anywhere }
+@media print { [hidden] { display: none !important; } }
+#salaryInput[aria-invalid="true"] { outline: 2px solid #a43c1a }
+input[aria-invalid="true"] { outline: 2px solid #a43c1a }
 </style>
 </head>
 <body>
@@ -898,6 +904,7 @@ footer a, #versions summary { color: var(--accent); cursor: pointer; }
               <input id="salaryInput" type="text" inputmode="decimal" size="1" autocomplete="off" value="45000" dir="ltr">
               <span class="unit-tag" dir="ltr">kr</span>
             </div>
+            <div id="amountError" class="amount-error" role="alert" hidden></div>
           </div>
 
           <div class="preset-row" role="group" aria-labelledby="presetsHeading">
@@ -1150,7 +1157,7 @@ footer a, #versions summary { color: var(--accent); cursor: pointer; }
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=se-lone-netto&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=se-lone-netto&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
 Copyright (c) 2026 TaiOne
@@ -1178,7 +1185,7 @@ SOFTWARE.</pre></details>
 
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1725,32 +1732,26 @@ function calculateAnnualFromGross(annualCashGrossOre, options = {}) {
 
 // Monotonic binary search in integer ore to find Gross Annual that yields target Net Monthly/Annual.
 function solveGrossForTargetNet(targetNetMonthlyOre, options = {}) {
-  const targetNetMonthly = clampOre(targetNetMonthlyOre, 0, MAX_MONTHLY_ORE);
-  if (targetNetMonthly === 0) {
-    return calculateAnnualFromGross(0, options);
-  }
-  const targetAnnualNet = targetNetMonthly * 12;
-  let lo = targetAnnualNet;
-  let hi = Math.max(targetAnnualNet * 3, 240000000);
-  const maxBound = MAX_MONTHLY_ORE * 12;
-  if (hi > maxBound) hi = maxBound;
-
+  const target = Math.max(0, Math.round(targetNetMonthlyOre));
+  // Search whole monthly kronor, the exact units shown in the gross field.
+  const forward = kr => calculateAnnualFromGross(kr * 1200, options);
+  let lo = 0;
+  let hi = MAX_MONTHLY_ORE / 100;
+  if (forward(hi).monthly.netCashOre < target) return {unreachable:true};
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);
-    const res = calculateAnnualFromGross(mid, options);
-    if (res.annual.netCashOre < targetAnnualNet) {
-      lo = mid + 1;
-    } else {
-      hi = mid;
-    }
+    if (forward(mid).monthly.netCashOre < target) lo = mid + 1;
+    else hi = mid;
   }
-  // Snap gross to clean whole SEK (100 ore) if it remains within <= 50 ore of target monthly net.
-  const snappedGross = Math.round(lo / 100) * 100;
-  return calculateAnnualFromGross(snappedGross, options);
+  const result = forward(lo);
+  return result.monthly.netCashOre >= target ? result : {unreachable:true};
 }
 
 function evaluateSalary(input = {}) {
   const mode = ['monthlyGross', 'annualGross', 'targetNet'].includes(input.mode) ? input.mode : 'monthlyGross';
+  if (input.amountOre > MAX_MONTHLY_ORE * (mode === 'annualGross' ? 12 : 1)) {
+    return {mode, result:{unreachable:true}};
+  }
   const amountOre = clampOre(input.amountOre, 4500000, MAX_MONTHLY_ORE * 12);
   const opts = {
     taxYear: input.taxYear === '2025' ? '2025' : '2026',
@@ -1975,7 +1976,7 @@ if (typeof module !== 'undefined') {
     el('modeAnnualGross').classList.toggle('is-selected', state.mode === 'annualGross');
     el('modeTargetNet').classList.toggle('is-selected', state.mode === 'targetNet');
 
-    el('salaryInput').value = String(Math.round(state.amountOre / 100));
+    el('salaryInput').value = String(state.amountOre / 100);
     el('municipalRate').value = (state.kommunalBps / 100).toFixed(2);
     el('churchToggle').checked = state.churchEnabled;
     el('churchRate').value = (state.churchBps / 100).toFixed(2);
@@ -2026,9 +2027,68 @@ if (typeof module !== 'undefined') {
       lawBanner.hidden = true;
     }
 
+    const limits = {
+  "salaryInput": [
+    0,
+    5000000,
+    2
+  ],
+  "municipalRate": [
+    20,
+    45,
+    2
+  ],
+  "churchRate": [
+    0,
+    3,
+    2
+  ],
+  "begravningRate": [
+    0,
+    1.5,
+    3
+  ],
+  "lonevaxlingInput": [
+    0,
+    5000000,
+    2
+  ],
+  "formanInput": [
+    0,
+    5000000,
+    2
+  ]
+};
+    if (state.mode === 'annualGross') limits.salaryInput[1] *= 12;
+    let fieldError = '';
+    for (const [id, [min, max, digits]] of Object.entries(limits)) {
+      const input = el(id);
+      const value = input.value.trim().replace(',', '.');
+      const invalid = !input.disabled && (!/^\d+(?:\.\d+)?$/.test(value)
+        || (value.split('.')[1]?.length || 0) > digits || Number(value) < min || Number(value) > max);
+      input.setAttribute('aria-invalid', String(invalid));
+      if (invalid && !fieldError) {
+        const label = input.labels?.[0]?.textContent.trim() || id;
+        const hint = document.documentElement.lang.startsWith('en') ? 'Check' : 'Kontrollera fältet';
+        fieldError = hint + ' · ' + label + ' · ' + min + '–' + max + (digits ? ' · Δ ' + 10 ** -digits : ' · Δ 1');
+      }
+    }
+    const amountIssue = Boolean(fieldError || result.unreachable);
+    document.body.classList.toggle('amount-blocked', amountIssue);
+    el('amountError').hidden = !amountIssue;
+    for (const button of document.querySelectorAll('#copySummary,#copyBtn,#copySummaryBtn,#exportCsv,#exportCsvBtn,#printBtn,#tabPayslip,#tabSchedule,#tabBreakdown')) button.disabled = amountIssue;
+    if (amountIssue) {
+      el('amountError').textContent = fieldError || (document.documentElement.lang.startsWith('sv') ? "Kontrollera beloppet. Högsta bruttolön är 5 000 000 kr/mån eller 60 000 000 kr/år. Inget resultat inom gränsen." : "Check the amount. No result within the gross limit of SEK 5,000,000/month or 60,000,000/year.");
+      for (const item of document.querySelectorAll('#heroOutput,#mhValue,#mNet,#valNet,#grossMonthlyOut,#netMonthly')) item.textContent = '—';
+      lastRenderedResult = null;
+      return;
+    }
     // Hero KPIs
     el('netMonthly').textContent = formatSek(m.netCashOre, lang);
-    el('mobileNetOut').textContent = formatSek(m.netCashOre, lang);
+    const reverse = state.mode === 'targetNet';
+    document.querySelector('.mobile-net-label').textContent = reverse ? t.grossMonthlyLabel : t.netMonthlyLabel;
+    el('mobileNetOut').textContent = formatSek(reverse ? m.cashGrossOre : m.netCashOre, lang);
+    el('preset35k').parentElement.hidden = state.mode !== 'monthlyGross';
     el('mobileNetSub').textContent = `${formatPct(result.effectiveTaxPct, 1, lang)} →`;
     el('grossMonthlyOut').textContent = formatSek(m.cashGrossOre, lang);
     el('netAnnualOut').textContent = formatSek(y.netCashOre, lang);
@@ -2215,8 +2275,7 @@ if (typeof module !== 'undefined') {
 
   el('salaryInput').oninput = () => {
     const rawOre = parseAmountSekToOre(el('salaryInput').value);
-    const maxAllowed = state.mode === 'annualGross' ? MAX_MONTHLY_ORE * 12 : MAX_MONTHLY_ORE;
-    state.amountOre = Math.min(maxAllowed, rawOre);
+    state.amountOre = rawOre;
     const presetMap = { preset35k: 3500000, preset45k: 4500000, preset55k: 5500000, preset70k: 7000000 };
     for (const [id, ore] of Object.entries(presetMap)) {
       el(id).classList.toggle('is-selected', state.mode === 'monthlyGross' && state.amountOre === ore);

@@ -1,11 +1,9 @@
 {
-  "name": "SE Net Salary & Tax Calc",
-  "short_name": "SE Net Salary",
-  "lang": "en",
+  "name": "Svensk Nettolön & Skatt 2026",
+  "short_name": "SE Nettolön",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
+  "background_color": "#f6f8fb",
   "theme_color": "#1e466e",
   "icons": [
     {

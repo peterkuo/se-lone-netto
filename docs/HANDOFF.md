@@ -66,3 +66,11 @@
 - 保留 v001 歷史及 Beta 語系，修復版僅本機提交。待獨立驗收通過後由發布員更新 Pages 與上架。
 - verify 與回歸 21 項通過，strict lint 0 error / 0 warn，smoke 8/8。Edge 1280×800、390×844 觸控模擬與單檔截圖，2.1 內評 94 分，零 P0／P1。
 - R105、R110、R099、R053、R203 通過。目標月實領反推毛薪在手機首屏可見，不需切頁。P2 桌面主字仍為實領，毛薪在旁。
+
+## 2027-01-01 · v003 · `calculator-kit v1.2` (`v1.1.0-shell`) 升級與法規修繕（R0-VERIFIED）
+
+- **測試範圍**：已確認並版本化於 [test-profile.json](../tools/test-profile.json)（`checkedVersion: v003`）。
+- **法規修繕（`docs/LAW-SPEC.md` Section 5 → `R0-VERIFIED`）**：
+  - 升級為 `calculator-kit v1.2` 單一真相 `tools/calculator-kit/descriptor.json` 編譯引擎（`calc.js` ＋ `calc-descriptor.js` ＋鎖定 `v1.1.0-shell`），全程採 BigInt 整數 öre 與 `HALF_UP` 精算。
+  - 修正 2026 年未滿 66 歲 *Jobbskatteavdrag* 缺少 `SEK 53,147.00` 法定上限之差異（例如 Uppsala 32.85% 與 Dorotea 35.65% 精確封頂於 `53,147.00 kr`），並輸出 `skiktgrans2026Ore`（`643,000 kr`）、`brytpunkt2026Ore`（`660,400 kr`）、`maxJobbskatteavdragUnder66Ore`（`53,147 kr`）。
+  - 完整保留既有 18 語 `tools/directory-names.json`、瑞典深藍品牌色（`#1e466e`）與瑞典文預設三語 UI（`sv` / `en` / `zh-TW`），補齊 34 組獨立手算 Oracle（`tools/oracles/compact.json` → `index.json` ＋ `r230-probes.json`）。

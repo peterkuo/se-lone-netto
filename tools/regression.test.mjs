@@ -1,13 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+
 const calc = createRequire(import.meta.url)('../calc.js');
 
-test('annual and monthly bounds are explicit and gross quotes round-trip', () => {
-  const run=(mode,amountOre)=>calc.evaluateSalary({mode,amountOre}).result;
-  assert.equal(run('annualGross',6000000000).annual.cashGrossOre,6000000000);
-  for(const n of [6000000001,7200000000]) assert.equal(run('annualGross',n).unreachable,true);
-  assert.equal(run('targetNet',700000000).unreachable,true);
-  const r=run('targetNet',4000000);
-  assert.ok(run('monthlyGross',r.monthly.cashGrossOre).monthly.netCashOre>=4000000);
+test('annual salary bounds, municipal rate bounds, salary exchange guard, and 2026 JSA cap', () => {
+  const base = calc.createDefaultRuntimeState();
+  const maxOk = calc.computeSeLoneNetto({ ...base, annualGrossSalarySek: '60000000.00' });
+  assert.equal(maxOk.ok, true);
+  assert.equal(maxOk.taxableGrossAnnualOre, 6000000000);
+
+  for (const bad of ['60000000.01', '72000000.00', '-1.00', '540,000.00']) {
+    assert.equal(calc.computeSeLoneNetto({ ...base, annualGrossSalarySek: bad }).ok, false);
+  }
+
+  assert.equal(calc.computeSeLoneNetto({ ...base, annualSalaryExchangeSek: '540000.01' }).ok, false);
+
+  const dorotea = calc.computeSeLoneNetto({ ...base, annualGrossSalarySek: '1000000.00', municipalTaxRatePct: '35.65' });
+  assert.equal(dorotea.ok, true);
+  assert.equal(dorotea.jobbskatteavdragAnnualOre, 5314700);
+  assert.equal(dorotea.isJobbskatteavdragCapped, true);
+  assert.equal(dorotea.stateTaxAnnualOre, 6792000);
 });

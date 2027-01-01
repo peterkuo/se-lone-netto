@@ -1,0 +1,245 @@
+{
+  "amount": {
+    "digits": 2,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "540,000.00",
+      null
+    ],
+    "min": "0",
+    "max": "6000000000",
+    "extra": [
+      [
+        "0",
+        0
+      ],
+      [
+        "540000",
+        54000000
+      ],
+      [
+        "660400.00",
+        66040000
+      ],
+      [
+        "760400.50",
+        76040050
+      ],
+      [
+        "-1.00",
+        null
+      ],
+      [
+        "540000.123",
+        null
+      ]
+    ],
+    "basis": "SE-SEK-ANNUAL: Strict non-negative SEK annual gross salary parser (0.00..60000000.00, 2dp / öre, ungrouped, unsigned)"
+  },
+  "fields": {
+    "annualGrossSalaryField": {
+      "field": "annualGrossSalarySek",
+      "outputId": "stateTaxAnnualOre",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "760400.00",
+        2000000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "60000000.01",
+          null
+        ],
+        [
+          "540,000.00",
+          null
+        ],
+        [
+          "540000.123",
+          null
+        ]
+      ],
+      "basis": "Annual gross employment salary in SEK (0.00..60000000.00, ungrouped, <=2dp)"
+    },
+    "municipalTaxRateField": {
+      "field": "municipalTaxRatePct",
+      "outputId": "jobbskatteavdragAnnualOre",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "35.65",
+        5314700
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "27.99",
+          null
+        ],
+        [
+          "36.01",
+          null
+        ],
+        [
+          "32.405",
+          null
+        ]
+      ],
+      "basis": "Municipal + regional tax rate in % (28.00..36.00, ungrouped, <=2dp)"
+    },
+    "churchMemberField": {
+      "field": "churchMember",
+      "outputId": "churchFeeAnnualOre",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "true",
+        538278
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "yes",
+          null
+        ],
+        [
+          "1",
+          null
+        ]
+      ],
+      "basis": "Svenska kyrkan membership enum (false / true)"
+    },
+    "includePublicServiceFeeField": {
+      "field": "includePublicServiceFee",
+      "outputId": "publicServiceAnnualOre",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "false",
+        0
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "yes",
+          null
+        ],
+        [
+          "0",
+          null
+        ]
+      ],
+      "basis": "Include Public service-avgift enum (true / false)"
+    },
+    "includeFuneralFeeField": {
+      "field": "includeFuneralFee",
+      "outputId": "funeralFeeAnnualOre",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "false",
+        0
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "no",
+          null
+        ],
+        [
+          "0",
+          null
+        ]
+      ],
+      "basis": "Include Begravningsavgift enum (true / false)"
+    },
+    "annualSalaryExchangeField": {
+      "field": "annualSalaryExchangeSek",
+      "outputId": "taxableGrossAnnualOre",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "40000.00",
+        50000000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "540000.01",
+          null
+        ],
+        [
+          "40,000.00",
+          null
+        ]
+      ],
+      "basis": "Annual Löneväxling salary exchange in SEK (0..annualGrossSalarySek)"
+    }
+  },
+  "boundaries": {
+    "brytpunktCliff": {
+      "field": "annualGrossSalarySek",
+      "outputId": "aboveBrytpunkt",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "660399.99",
+        false
+      ],
+      "at": [
+        "660400.00",
+        false
+      ],
+      "after": [
+        "660400.01",
+        true
+      ],
+      "basis": "Skatteverket 2026 Brytpunkt under age 66: <= SEK 660,400.00 -> aboveBrytpunkt=false (SEK 0 state tax); > SEK 660,400.00 -> aboveBrytpunkt=true (20% state tax)"
+    },
+    "jsaCapCliff": {
+      "field": "municipalTaxRatePct",
+      "outputId": "isJobbskatteavdragCapped",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "32.84",
+        false
+      ],
+      "at": [
+        "32.85",
+        true
+      ],
+      "after": [
+        "35.65",
+        true
+      ],
+      "basis": "Skatteverket 2026 Max Jobbskatteavdrag under age 66 (SEK 53,147): uncapped at 32.84% (SEK 53,134.59), capped at 32.85%+ (SEK 53,147.00)"
+    }
+  }
+}

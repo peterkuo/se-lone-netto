@@ -1,0 +1,37 @@
+{
+  "slug": "se-lone-netto",
+  "presets": {
+    "standard45k": {
+      "annualGrossSalarySek": "540000.00",
+      "municipalTaxRatePct": "32.40",
+      "churchMember": "false",
+      "includePublicServiceFee": "true",
+      "includeFuneralFee": "true",
+      "annualSalaryExchangeSek": "0.00"
+    },
+    "brytpunktCliff": {
+      "annualGrossSalarySek": "660400.00",
+      "municipalTaxRatePct": "32.40",
+      "churchMember": "false",
+      "includePublicServiceFee": "true",
+      "includeFuneralFee": "true",
+      "annualSalaryExchangeSek": "0.00"
+    },
+    "highEarner760k": {
+      "annualGrossSalarySek": "760400.00",
+      "municipalTaxRatePct": "30.55",
+      "churchMember": "false",
+      "includePublicServiceFee": "true",
+      "includeFuneralFee": "true",
+      "annualSalaryExchangeSek": "0.00"
+    },
+    "doroteaJsaCap": {
+      "annualGrossSalarySek": "1000000.00",
+      "municipalTaxRatePct": "35.65",
+      "churchMember": "true",
+      "includePublicServiceFee": "true",
+      "includeFuneralFee": "true",
+      "annualSalaryExchangeSek": "0.00"
+    }
+  }
+}

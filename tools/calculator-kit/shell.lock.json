@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "se-lone-netto",
+  "defaultLang": "sv",
+  "accent": "#1e466e",
+  "accentSoft": "#e6f0f8",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "5e51f0bb53375f7f3057adb7cda06e0662652f2b82710ce6b572946d85c625cb",
+    "site.js": "d0b419791a3260198c230c00496c5b05f8ff6371197910a9e8fc0fb99446b630",
+    "download.js": "021c3be3f4207ec758fad4360bf61f7e3e81b34ff0e7f275695306c191c6799c",
+    "style.css": "59f68a48d88fec0dbc6a4a5c3d5bf3a69de0530929f691a1b77bb160ffe04220"
+  }
+}

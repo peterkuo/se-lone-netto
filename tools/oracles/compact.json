@@ -1,0 +1,145 @@
+{
+  "appId": "se-lone-netto",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "annualGrossSalarySek": "540000.00",
+    "municipalTaxRatePct": "32.40",
+    "churchMember": "false",
+    "includePublicServiceFee": "true",
+    "includeFuneralFee": "true",
+    "annualSalaryExchangeSek": "0.00"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "540,000.00",
+        null
+      ],
+      "min": "0",
+      "max": "6000000000",
+      "extra": [
+        ["0", 0],
+        ["540000", 54000000],
+        ["660400.00", 66040000],
+        ["760400.50", 76040050],
+        ["-1.00", null],
+        ["540000.123", null]
+      ],
+      "basis": "SE-SEK-ANNUAL: Strict non-negative SEK annual gross salary parser (0.00..60000000.00, 2dp / öre, ungrouped, unsigned)"
+    },
+    "fields": {
+      "annualGrossSalaryField": {
+        "field": "annualGrossSalarySek",
+        "outputId": "stateTaxAnnualOre",
+        "evaluationDate": "2026-06-01",
+        "valid": ["760400.00", 2000000],
+        "cases": [["", null], ["-1.00", null], ["60000000.01", null], ["540,000.00", null], ["540000.123", null]],
+        "basis": "Annual gross employment salary in SEK (0.00..60000000.00, ungrouped, <=2dp)"
+      },
+      "municipalTaxRateField": {
+        "field": "municipalTaxRatePct",
+        "outputId": "jobbskatteavdragAnnualOre",
+        "evaluationDate": "2026-06-01",
+        "valid": ["35.65", 5314700],
+        "cases": [["", null], ["27.99", null], ["36.01", null], ["32.405", null]],
+        "basis": "Municipal + regional tax rate in % (28.00..36.00, ungrouped, <=2dp)"
+      },
+      "churchMemberField": {
+        "field": "churchMember",
+        "outputId": "churchFeeAnnualOre",
+        "evaluationDate": "2026-06-01",
+        "valid": ["true", 538278],
+        "cases": [["", null], ["yes", null], ["1", null]],
+        "basis": "Svenska kyrkan membership enum (false / true)"
+      },
+      "includePublicServiceFeeField": {
+        "field": "includePublicServiceFee",
+        "outputId": "publicServiceAnnualOre",
+        "evaluationDate": "2026-06-01",
+        "valid": ["false", 0],
+        "cases": [["", null], ["yes", null], ["0", null]],
+        "basis": "Include Public service-avgift enum (true / false)"
+      },
+      "includeFuneralFeeField": {
+        "field": "includeFuneralFee",
+        "outputId": "funeralFeeAnnualOre",
+        "evaluationDate": "2026-06-01",
+        "valid": ["false", 0],
+        "cases": [["", null], ["no", null], ["0", null]],
+        "basis": "Include Begravningsavgift enum (true / false)"
+      },
+      "annualSalaryExchangeField": {
+        "field": "annualSalaryExchangeSek",
+        "outputId": "taxableGrossAnnualOre",
+        "evaluationDate": "2026-06-01",
+        "valid": ["40000.00", 50000000],
+        "cases": [["", null], ["-1.00", null], ["540000.01", null], ["40,000.00", null]],
+        "basis": "Annual Löneväxling salary exchange in SEK (0..annualGrossSalarySek)"
+      }
+    },
+    "boundaries": {
+      "brytpunktCliff": {
+        "field": "annualGrossSalarySek",
+        "outputId": "aboveBrytpunkt",
+        "evaluationDate": "2026-06-01",
+        "before": ["660399.99", false],
+        "at": ["660400.00", false],
+        "after": ["660400.01", true],
+        "basis": "Skatteverket 2026 Brytpunkt under age 66: <= SEK 660,400.00 -> aboveBrytpunkt=false (SEK 0 state tax); > SEK 660,400.00 -> aboveBrytpunkt=true (20% state tax)"
+      },
+      "jsaCapCliff": {
+        "field": "municipalTaxRatePct",
+        "outputId": "isJobbskatteavdragCapped",
+        "evaluationDate": "2026-06-01",
+        "before": ["32.84", false],
+        "at": ["32.85", true],
+        "after": ["35.65", true],
+        "basis": "Skatteverket 2026 Max Jobbskatteavdrag under age 66 (SEK 53,147): uncapped at 32.84% (SEK 53,134.59), capped at 32.85%+ (SEK 53,147.00)"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "Default: SEK 540,000/yr (45k/mo), 32.40% municipal, standard fees", {}, {"taxableGrossAnnualOre": 54000000, "grundavdragAnnualOre": 1740000, "beskattningsbarAnnualOre": 52260000, "kommunalGrossAnnualOre": 16932240, "jobbskatteavdragAnnualOre": 5242268, "isJobbskatteavdragCapped": false, "kommunalNetAnnualOre": 11689972, "aboveBrytpunkt": false, "stateTaxAnnualOre": 0, "publicServiceAnnualOre": 118400, "funeralFeeAnnualOre": 152599, "churchFeeAnnualOre": 0, "totalTaxAnnualOre": 11960971, "netAnnualOre": 42039029, "grossMonthlyOre": 4500000, "totalTaxMonthlyOre": 996748, "netMonthlyOre": 3503252, "effectiveTaxBps": 2215, "employerFeeAnnualOre": 16966800, "employerTotalAnnualOre": 70966800}, "540k-17.4k=522.6k taxable; komm=169322.40; JSA=52422.68; state=0; PS=1184; funeral=1525.99; totalTax=119609.71; net=420390.29/yr (35032.52/mo)"],
+    ["O02", "LAW-SPEC Case 1: SEK 600,000 <= SEK 660,400 brytpunkt -> SEK 0 state tax", {"annualGrossSalarySek": "600000.00"}, {"grundavdragAnnualOre": 1740000, "beskattningsbarAnnualOre": 58260000, "aboveBrytpunkt": false, "stateTaxAnnualOre": 0, "kommunalGrossAnnualOre": 18876240, "jobbskatteavdragAnnualOre": 5242268, "kommunalNetAnnualOre": 13633972, "publicServiceAnnualOre": 118400, "funeralFeeAnnualOre": 170119, "totalTaxAnnualOre": 13922491, "netAnnualOre": 46077509, "netMonthlyOre": 3839792}, "600k <= 660.4k -> aboveBrytpunkt=false, stateTax=0; net=460,775.09/yr"],
+    ["O03", "LAW-SPEC Case 2 CLIFF: SEK 660,400.00 exact 2026 brytpunkt -> SEK 0 state tax", {"annualGrossSalarySek": "660400.00"}, {"grundavdragAnnualOre": 1740000, "beskattningsbarAnnualOre": 64300000, "aboveBrytpunkt": false, "stateTaxAnnualOre": 0, "stateTaxMonthlyOre": 0, "kommunalGrossAnnualOre": 20833200, "jobbskatteavdragAnnualOre": 5242268, "kommunalNetAnnualOre": 15590932, "publicServiceAnnualOre": 118400, "funeralFeeAnnualOre": 187756, "totalTaxAnnualOre": 15897088, "netAnnualOre": 50142912}, "Exact brytpunkt 660,400 -> beskattningsbar=643,000 exact skiktgräns -> stateTax=0"],
+    ["O04", "CLIFF BELOW: SEK 660,399.99 -> below brytpunkt, SEK 0 state tax", {"annualGrossSalarySek": "660399.99"}, {"beskattningsbarAnnualOre": 64299999, "aboveBrytpunkt": false, "stateTaxAnnualOre": 0}, "1 öre below brytpunkt -> aboveBrytpunkt=false, stateTax=0"],
+    ["O05", "CLIFF ABOVE: SEK 660,400.01 -> above brytpunkt, 0.2 öre state tax rounds to 0", {"annualGrossSalarySek": "660400.01"}, {"beskattningsbarAnnualOre": 64300001, "aboveBrytpunkt": true, "stateTaxAnnualOre": 0}, "1 öre above brytpunkt -> aboveBrytpunkt=true, 1*20%=0.2 öre HALF_UP -> 0"],
+    ["O06", "CLIFF FIRST ÖRE: SEK 660,400.03 -> 3 öre above brytpunkt * 20% = 0.6 -> 1 öre state tax", {"annualGrossSalarySek": "660400.03"}, {"beskattningsbarAnnualOre": 64300003, "aboveBrytpunkt": true, "stateTaxAnnualOre": 1}, "3 öre * 0.20 = 0.6 öre HALF_UP -> 1 öre state tax"],
+    ["O07", "LAW-SPEC Case 3: SEK 760,400.00 -> SEK 100,000 above brytpunkt * 20% = SEK 20,000 state tax", {"annualGrossSalarySek": "760400.00"}, {"grundavdragAnnualOre": 1740000, "beskattningsbarAnnualOre": 74300000, "aboveBrytpunkt": true, "stateTaxAnnualOre": 2000000, "stateTaxMonthlyOre": 166667, "kommunalNetAnnualOre": 18830932, "publicServiceAnnualOre": 118400, "funeralFeeAnnualOre": 216956, "totalTaxAnnualOre": 21166288, "netAnnualOre": 54873712}, "760,400 - 660,400 = 100,000 * 20% = 20,000.00 SEK state tax"],
+    ["O08", "LAW-SPEC Case 4: SEK 1,000,000.00 -> SEK 339,600 above brytpunkt * 20% = SEK 67,920 state tax", {"annualGrossSalarySek": "1000000.00"}, {"grundavdragAnnualOre": 1740000, "beskattningsbarAnnualOre": 98260000, "aboveBrytpunkt": true, "stateTaxAnnualOre": 6792000, "stateTaxMonthlyOre": 566000, "kommunalNetAnnualOre": 26593972, "publicServiceAnnualOre": 118400, "funeralFeeAnnualOre": 286919, "totalTaxAnnualOre": 33791291, "netAnnualOre": 66208709}, "1,000,000 - 660,400 = 339,600 * 20% = 67,920.00 SEK state tax"],
+    ["O09", "LAW-SPEC Case 5 & Sec 5 Fix: Dorotea 35.65%, SEK 1,000,000 -> JSA capped at SEK 53,147.00", {"annualGrossSalarySek": "1000000.00", "municipalTaxRatePct": "35.65"}, {"skiktgrans2026Ore": 64300000, "brytpunkt2026Ore": 66040000, "maxJobbskatteavdragUnder66Ore": 5314700, "jobbskatteavdragAnnualOre": 5314700, "isJobbskatteavdragCapped": true, "kommunalGrossAnnualOre": 35029690, "kommunalNetAnnualOre": 29714990, "stateTaxAnnualOre": 6792000, "totalTaxAnnualOre": 36912309, "netAnnualOre": 63087691}, "Raw JSA 161798.40*35.65%=57681.13 capped at statutory max 53,147.00 SEK"],
+    ["O10", "JSA Cap Cliff BELOW: 32.84%, SEK 600,000 -> JSA SEK 53,134.59 (uncapped)", {"annualGrossSalarySek": "600000.00", "municipalTaxRatePct": "32.84"}, {"jobbskatteavdragAnnualOre": 5313459, "isJobbskatteavdragCapped": false}, "16179840*3284/10000=5313459.456 -> 5313459 öre <= 5314700 cap"],
+    ["O11", "JSA Cap Cliff ABOVE: Uppsala 32.85%, SEK 600,000 -> JSA capped at SEK 53,147.00", {"annualGrossSalarySek": "600000.00", "municipalTaxRatePct": "32.85"}, {"jobbskatteavdragAnnualOre": 5314700, "isJobbskatteavdragCapped": true}, "16179840*3285/10000=5315077.44 > 5314700 -> capped at 5314700 öre"],
+    ["O12", "Stockholm 30.55%, SEK 540,000", {"municipalTaxRatePct": "30.55"}, {"kommunalGrossAnnualOre": 15965430, "jobbskatteavdragAnnualOre": 4942941, "isJobbskatteavdragCapped": false, "kommunalNetAnnualOre": 11022489, "totalTaxAnnualOre": 11293488, "netAnnualOre": 42706512}, "Stockholm 30.55%: kommGross=159654.30, JSA=49429.41, kommNet=110224.89"],
+    ["O13", "Göteborg 32.60%, SEK 540,000", {"municipalTaxRatePct": "32.60"}, {"kommunalGrossAnnualOre": 17036760, "jobbskatteavdragAnnualOre": 5274628, "isJobbskatteavdragCapped": false, "kommunalNetAnnualOre": 11762132, "totalTaxAnnualOre": 12033131, "netAnnualOre": 41966869}, "Göteborg 32.60%: kommGross=170367.60, JSA=52746.28"],
+    ["O14", "Malmö 32.42%, SEK 540,000", {"municipalTaxRatePct": "32.42"}, {"kommunalGrossAnnualOre": 16942692, "jobbskatteavdragAnnualOre": 5245504, "isJobbskatteavdragCapped": false, "kommunalNetAnnualOre": 11697188}, "Malmö 32.42%: kommGross=169426.92, JSA=52455.04"],
+    ["O15", "Solna 29.70%, SEK 720,000", {"annualGrossSalarySek": "720000.00", "municipalTaxRatePct": "29.70"}, {"beskattningsbarAnnualOre": 70260000, "aboveBrytpunkt": true, "stateTaxAnnualOre": 1192000, "kommunalGrossAnnualOre": 20867220, "jobbskatteavdragAnnualOre": 4805412, "kommunalNetAnnualOre": 16061808}, "Solna 29.70% @ 720k: stateTax=(720000-660400)*20%=11,920 SEK"],
+    ["O16", "Österåker 28.93%, SEK 540,000", {"municipalTaxRatePct": "28.93"}, {"kommunalGrossAnnualOre": 15118818, "jobbskatteavdragAnnualOre": 4680828, "isJobbskatteavdragCapped": false, "kommunalNetAnnualOre": 10437990}, "Österåker 28.93%: kommGross=151188.18, JSA=46808.28"],
+    ["O17", "Church member ON (1.03% Svenska kyrkan), SEK 540,000", {"churchMember": "true"}, {"churchFeeAnnualOre": 538278, "totalTaxAnnualOre": 12499249, "netAnnualOre": 41500751}, "52,260,000 * 103 / 10000 = 538,278 öre (SEK 5,382.78)"],
+    ["O18", "Public service fee OFF, SEK 540,000", {"includePublicServiceFee": "false"}, {"publicServiceAnnualOre": 0, "totalTaxAnnualOre": 11842571, "netAnnualOre": 42157429}, "Public service fee disabled -> saves SEK 1,184.00"],
+    ["O19", "All optional fees OFF (public service OFF, funeral OFF, church OFF), SEK 540,000", {"includePublicServiceFee": "false", "includeFuneralFee": "false", "churchMember": "false"}, {"publicServiceAnnualOre": 0, "funeralFeeAnnualOre": 0, "churchFeeAnnualOre": 0, "totalTaxAnnualOre": 11689972, "netAnnualOre": 42310028}, "Only net municipal tax 116,899.72 SEK remains"],
+    ["O20", "Löneväxling drops high earner to exact brytpunkt: 760,400 gross - 100,000 exchange = 660,400", {"annualGrossSalarySek": "760400.00", "annualSalaryExchangeSek": "100000.00"}, {"taxableGrossAnnualOre": 66040000, "beskattningsbarAnnualOre": 64300000, "aboveBrytpunkt": false, "stateTaxAnnualOre": 0, "totalTaxAnnualOre": 15897088, "netAnnualOre": 50142912}, "Salary exchange of 100k eliminates 20,000 SEK state tax completely"],
+    ["O21", "Löneväxling partial: 800,000 gross - 60,000 exchange = 740,000 taxable", {"annualGrossSalarySek": "800000.00", "annualSalaryExchangeSek": "60000.00"}, {"taxableGrossAnnualOre": 74000000, "beskattningsbarAnnualOre": 72260000, "aboveBrytpunkt": true, "stateTaxAnnualOre": 1592000}, "(740,000 - 660,400) * 20% = 15,920.00 SEK state tax"],
+    ["O22", "Löneväxling 100% of salary: 200,000 gross - 200,000 exchange = 0 taxable", {"annualGrossSalarySek": "200000.00", "annualSalaryExchangeSek": "200000.00"}, {"taxableGrossAnnualOre": 0, "grundavdragAnnualOre": 0, "beskattningsbarAnnualOre": 0, "totalTaxAnnualOre": 0, "netAnnualOre": 0, "netMonthlyOre": 0, "effectiveTaxBps": 0}, "100% salary exchange -> 0 taxable, 0 tax, 0 net"],
+    ["O23", "ZERO BOUNDARY: SEK 0.00 annual salary -> all outputs 0", {"annualGrossSalarySek": "0.00"}, {"taxableGrossAnnualOre": 0, "grundavdragAnnualOre": 0, "beskattningsbarAnnualOre": 0, "kommunalNetAnnualOre": 0, "jobbskatteavdragAnnualOre": 0, "stateTaxAnnualOre": 0, "publicServiceAnnualOre": 0, "funeralFeeAnnualOre": 0, "totalTaxAnnualOre": 0, "netAnnualOre": 0, "netMonthlyOre": 0, "effectiveTaxBps": 0, "employerFeeAnnualOre": 0}, "Zero salary -> zero tax, zero net, zero employer fee"],
+    ["O24", "Low income <= t1: SEK 20,000 -> grundavdrag = full 20,000, beskattningsbar = 0, tax = 0", {"annualGrossSalarySek": "20000.00"}, {"grundavdragAnnualOre": 2000000, "beskattningsbarAnnualOre": 0, "kommunalNetAnnualOre": 0, "totalTaxAnnualOre": 0, "netAnnualOre": 2000000}, "20,000 <= t1 (25,041.60) -> full grundavdrag, 0 tax"],
+    ["O25", "Bracket t1..t2 & <= k1: SEK 50,000 -> grundavdrag 25,100, JSA wipes municipal tax to 0", {"annualGrossSalarySek": "50000.00"}, {"grundavdragAnnualOre": 2510000, "beskattningsbarAnnualOre": 2490000, "kommunalGrossAnnualOre": 806760, "jobbskatteavdragAnnualOre": 806760, "kommunalNetAnnualOre": 0, "publicServiceAnnualOre": 24900, "funeralFeeAnnualOre": 7271, "totalTaxAnnualOre": 32171, "netAnnualOre": 4967829}, "50k <= k1 (53,872): JSA=beskattningsbar*rate -> kommNet=0; PS=1%*24900=249; funeral=72.71"],
+    ["O26", "Bracket t2..t3 & k1..k2: SEK 120,000 -> grundavdrag 31,400, beskattningsbar 88,600", {"annualGrossSalarySek": "120000.00"}, {"grundavdragAnnualOre": 3140000, "beskattningsbarAnnualOre": 8860000, "kommunalGrossAnnualOre": 2870640, "jobbskatteavdragAnnualOre": 1558116, "kommunalNetAnnualOre": 1312524, "publicServiceAnnualOre": 88600, "funeralFeeAnnualOre": 25871, "totalTaxAnnualOre": 1426995, "netAnnualOre": 10573005}, "rawGA=2504160+0.2*(12000000-8820800)=3140000 exact; JSA base=5387200+round(0.3874*6612800)-3140000=4808999; JSA=round(4808999*0.324)=1558116; kommNet=1312524; totalTax=1426995"],
+    ["O27", "Peak Grundavdrag bracket t3..t4: SEK 175,000 -> grundavdrag 39,700, beskattningsbar 135,300", {"annualGrossSalarySek": "175000.00"}, {"grundavdragAnnualOre": 3970000, "beskattningsbarAnnualOre": 13530000, "publicServiceAnnualOre": 118400}, "t3(161,024) < 175,000 <= t4(183,520) -> peak GA ceil(39664/100)*100=39,700; PS hits 1,184 cap"],
+    ["O28", "Taper Grundavdrag bracket t4..floor & k2..k3: SEK 300,000 -> grundavdrag 28,100", {"annualGrossSalarySek": "300000.00"}, {"grundavdragAnnualOre": 2810000, "beskattningsbarAnnualOre": 27190000, "aboveBrytpunkt": false, "stateTaxAnnualOre": 0, "publicServiceAnnualOre": 118400}, "3966400 - 0.1*(30000000-18352000)=2801600 -> ceil 100 SEK = 28,100 SEK"],
+    ["O29", "Public service cap below: SEK 100,000 -> beskattningsbar 72,600 -> PS = SEK 726.00 (< 1,184)", {"annualGrossSalarySek": "100000.00"}, {"grundavdragAnnualOre": 2740000, "beskattningsbarAnnualOre": 7260000, "publicServiceAnnualOre": 72600}, "rawGA=2504160+0.2*(10000000-8820800)=2740000; beskatt=72,600 -> PS=1%=726.00 SEK"],
+    ["O30", "Min municipal rate boundary 28.00%, SEK 540,000", {"municipalTaxRatePct": "28.00"}, {"kommunalGrossAnnualOre": 14632800, "jobbskatteavdragAnnualOre": 4530355, "isJobbskatteavdragCapped": false, "kommunalNetAnnualOre": 10102445}, "28.00%: kommGross=146328.00, JSA=16179840*0.28=4530355.2->4530355"],
+    ["O31", "Max municipal rate boundary 36.00%, SEK 540,000 -> JSA capped at SEK 53,147.00", {"municipalTaxRatePct": "36.00"}, {"kommunalGrossAnnualOre": 18813600, "jobbskatteavdragAnnualOre": 5314700, "isJobbskatteavdragCapped": true, "kommunalNetAnnualOre": 13498900}, "36.00%: raw JSA 58247.42 capped at 53147.00; kommNet=188136-53147=134989"],
+    ["O32", "High executive salary: SEK 6,000,000/yr, 32.40%", {"annualGrossSalarySek": "6000000.00"}, {"grundavdragAnnualOre": 1740000, "beskattningsbarAnnualOre": 598260000, "aboveBrytpunkt": true, "stateTaxAnnualOre": 106792000, "jobbskatteavdragAnnualOre": 5242268, "publicServiceAnnualOre": 118400, "employerFeeAnnualOre": 188520000}, "(6,000,000 - 660,400) * 20% = 1,067,920.00 SEK state tax"],
+    ["O33", "WINDOW START 2026-01-01: Default SEK 540,000", {}, {"netAnnualOre": 42039029, "netMonthlyOre": 3503252, "stateTaxAnnualOre": 0}, "Active law window start 2026-01-01 active", "2026-01-01", "boundary"],
+    ["O34", "WINDOW END 2026-12-31: Default SEK 540,000", {}, {"netAnnualOre": 42039029, "netMonthlyOre": 3503252, "stateTaxAnnualOre": 0}, "Active law window end 2026-12-31 active", "2026-12-31", "boundary"]
+  ]
+}
